@@ -1,5 +1,6 @@
 package biblioteca;
 
+import biblioteca.dados.DadosUsuarios;
 import biblioteca.interfaceconsole.Entrada;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
@@ -30,6 +31,9 @@ public class Main {
         PoliticaBiblioteca politica = PoliticaBiblioteca.padrao();
 
         ServicoUsuario servicoUsuario = new ServicoUsuario();
+
+        // Dados fictícios de demonstração (cada módulo carrega os seus).
+        DadosUsuarios.carregar(servicoUsuario);
 
         MenuPrincipal menu = new MenuPrincipal(entrada, relogio);
         menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
