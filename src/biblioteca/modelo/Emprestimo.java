@@ -1,4 +1,4 @@
-package modelo;
+package biblioteca.modelo;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -15,7 +15,7 @@ public class Emprestimo {
     private int renovacoes;
     private BigDecimal multa = BigDecimal.ZERO;
 
-    public emprestimo(int id, String matricula, String patrimonio, String isbn, LocalDate dataEmprestimo, LocalDate dataPrevista) {
+    public Emprestimo(int id, String matricula, String patrimonio, String isbn, LocalDate dataEmprestimo, LocalDate dataPrevista) {
         this.id = id;
         this.matricula = matricula;
         this.patrimonio = patrimonio;
