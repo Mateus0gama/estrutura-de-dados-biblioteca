@@ -49,18 +49,29 @@ public class Emprestimo {
         return dataPrevista; 
     }
 
-    public void setDataPrevista(LocalDate novaData) { this.dataPrevista = novaData; }
+    public void setDataPrevista(LocalDate novaData) { 
+        this.dataPrevista = novaData; 
+    }
 
-    public LocalDate getDataDevolucao() { return dataDevolucao; }
+    public LocalDate getDataDevolucao() { 
+        return dataDevolucao; 
+    }
     
-    public int getRenovacoes() { return renovacoes; }
+    public int getRenovacoes() { 
+        return renovacoes; 
+    }
 
-    public BigDecimal getMulta() { return multa; }
+    public BigDecimal getMulta() {
+        return multa; 
+    }
 
-    public boolean estaAtivo() { return dataDevolucao == null; }
+    public boolean estaAtivo() {
+        return dataDevolucao == null;
+    }
 
-
-    public void registrarRenovacao() { renovacoes++; }  
+    public void registrarRenovacao() { 
+        renovacoes++; 
+    }  
 
     public void registrarDevolucao(LocalDate data, BigDecimal valorMulta) {
         this.dataDevolucao = data;
@@ -70,6 +81,5 @@ public class Emprestimo {
     public boolean estaAtrasadoEm(LocalDate hoje) {
         return estaAtivo() && hoje.isAfter(dataPrevista);
     }
-
 
 }
