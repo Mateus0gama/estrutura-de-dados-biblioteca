@@ -18,7 +18,7 @@ import java.util.List;
  * <p>Numeração das opções: 1 e 2 (cadastrar e editar) seguem o mapeamento de
  * requisitos do README do grupo; 0 volta ao menu anterior.</p>
  */
-public class MenuUsuarios {
+public class MenuUsuarios implements Menu {
 
     private static final int OPCAO_VOLTAR = 0;
     private static final int OPCAO_MAXIMA = 6;
@@ -42,6 +42,7 @@ public class MenuUsuarios {
      *
      * @throws IllegalStateException se a entrada do console for encerrada
      */
+    @Override
     public void executar() {
         int opcao;
         do {

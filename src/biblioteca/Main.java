@@ -1,14 +1,18 @@
 package biblioteca;
 
+import biblioteca.interfaceconsole.Entrada;
+import biblioteca.interfaceconsole.MenuPrincipal;
+import biblioteca.interfaceconsole.MenuUsuarios;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
+import biblioteca.servico.ServicoUsuario;
 
 /**
  * Ponto de entrada do Sistema de Gestão de Biblioteca Universitária.
  *
- * <p>Define a política da biblioteca (limites, prazos e multa) e o relógio
- * simulado. Nesta etapa apenas exibe a configuração; o carregamento dos dados
- * de demonstração e o menu principal serão ligados nas próximas etapas.</p>
+ * <p>Monta os objetos do sistema (relógio, política, serviços e menus) e
+ * inicia o menu principal. Cada módulo é ligado ao menu principal por uma
+ * linha {@code menu.registrar(numero, menuDoModulo)}.</p>
  */
 public class Main {
 
@@ -18,13 +22,29 @@ public class Main {
      * @param args argumentos de linha de comando (não utilizados)
      */
     public static void main(String[] args) {
-        PoliticaBiblioteca politica = PoliticaBiblioteca.padrao();
+        Entrada entrada = new Entrada();
         Relogio relogio = new Relogio();
 
-        System.out.println("=== Sistema de Biblioteca Universitária ===");
-        System.out.println("Data atual do sistema : " + relogio.hoje());
-        System.out.println("Prazo de empréstimo   : " + politica.prazoEmprestimoDias() + " dias");
-        System.out.println("Limite de empréstimos : " + politica.limiteEmprestimos());
-        System.out.println("Multa diária          : R$ " + String.format("%.2f", politica.multaDiaria()));
+        // Parâmetros da política (limite, multa e prazos). Serão entregues aos
+        // serviços de empréstimo e reserva quando esses módulos forem integrados.
+        PoliticaBiblioteca politica = PoliticaBiblioteca.padrao();
+
+        ServicoUsuario servicoUsuario = new ServicoUsuario();
+
+        MenuPrincipal menu = new MenuPrincipal(entrada, relogio);
+        menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
+        // Cada integrante registra o seu módulo aqui:
+        // menu.registrar(1, new MenuCatalogo(...));
+        // menu.registrar(3, new MenuEmprestimos(...));
+        // menu.registrar(5, new MenuReservas(...));
+        // menu.registrar(7, new MenuRelatorios(...));
+        // menu.registrar(8, new MenuAdministracao(...));
+
+        try {
+            menu.executar();
+        } catch (IllegalStateException e) {
+            entrada.info("");
+            entrada.info("Entrada encerrada. Até logo!");
+        }
     }
 }
