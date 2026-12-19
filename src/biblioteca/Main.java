@@ -1,11 +1,14 @@
 package biblioteca;
 
+import biblioteca.dados.DadosCatalogo;
 import biblioteca.dados.DadosUsuarios;
 import biblioteca.interfaceconsole.Entrada;
+import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
+import biblioteca.servico.ServicoCatalogo;
 import biblioteca.servico.ServicoUsuario;
 
 /**
@@ -30,15 +33,17 @@ public class Main {
         // serviços de empréstimo e reserva quando esses módulos forem integrados.
         PoliticaBiblioteca politica = PoliticaBiblioteca.padrao();
 
+        ServicoCatalogo servicoCatalogo = new ServicoCatalogo(relogio);
         ServicoUsuario servicoUsuario = new ServicoUsuario();
 
         // Dados fictícios de demonstração (cada módulo carrega os seus).
+        DadosCatalogo.carregar(servicoCatalogo);
         DadosUsuarios.carregar(servicoUsuario);
 
         MenuPrincipal menu = new MenuPrincipal(entrada, relogio);
+        menu.registrar(1, new MenuCatalogo(entrada, servicoCatalogo));
         menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
         // Cada integrante registra o seu módulo aqui:
-        // menu.registrar(1, new MenuCatalogo(...));
         // menu.registrar(3, new MenuEmprestimos(...));
         // menu.registrar(5, new MenuReservas(...));
         // menu.registrar(7, new MenuRelatorios(...));
