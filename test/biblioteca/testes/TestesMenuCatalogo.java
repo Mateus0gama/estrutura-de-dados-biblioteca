@@ -2,10 +2,14 @@ package biblioteca.testes;
 
 import biblioteca.dados.DadosCatalogo;
 import biblioteca.interfaceconsole.Entrada;
+import biblioteca.interfaceconsole.MenuAdministracao;
 import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.modelo.DadosBibliograficos;
+import biblioteca.modelo.Exemplar;
 import biblioteca.servico.Relogio;
+import biblioteca.servico.ServicoAdministracao;
 import biblioteca.servico.ServicoCatalogo;
+import biblioteca.servico.ServicoHistorico;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -42,7 +46,8 @@ public class TestesMenuCatalogo {
                 "5", "1",                                              // lista do primeiro ao último
                 "5", "3", "1", "2", "0",                               // navega: já é o primeiro; avança
                 "6", "978-0004",                                       // disponibilidade
-                "8",                                                   // opção reservada
+                "7",                                                   // opção reservada
+                "8", "PAT-0007", "3",                                  // exemplar em manutenção
                 "11", "978-0001", "s",                                 // tem exemplares -> erro
                 "11", "978-0007", "n",                                 // desiste da remoção
                 "11", "978-0007", "s",                                 // remove
@@ -57,10 +62,15 @@ public class TestesMenuCatalogo {
                 new PrintStream(tela, true, StandardCharsets.UTF_8));
         ServicoCatalogo servico = new ServicoCatalogo(new Relogio(LocalDate.of(2026, 12, 1)));
         DadosCatalogo.carregar(servico);
+        Relogio relogio = new Relogio(LocalDate.of(2026, 12, 1));
+        ServicoHistorico historico = new ServicoHistorico(relogio);
+        ServicoAdministracao administracao = new ServicoAdministracao(servico, historico);
+        MenuAdministracao menuAdministracao =
+                new MenuAdministracao(entrada, administracao, historico, relogio);
 
         boolean terminou = true;
         try {
-            new MenuCatalogo(entrada, servico).executar();
+            new MenuCatalogo(entrada, servico, administracao, menuAdministracao).executar();
         } catch (RuntimeException e) {
             terminou = false;
             System.out.println("Exceção inesperada: " + e);
@@ -89,6 +99,10 @@ public class TestesMenuCatalogo {
                 saida.substring(saida.indexOf("Título removido.")).contains("Total: 6 título(s).")
                         && saida.lastIndexOf("978-0006  ") < saida.lastIndexOf("978-0005  "));
         verificar("Restaurou o título", servico.quantidade() == 7);
+        verificar("Opção 8 colocou o exemplar em manutenção",
+                servico.obterExemplar("PAT-0007").getSituacao() == Exemplar.Situacao.EM_MANUTENCAO);
+        verificar("Cadastros, edição, manutenção, remoção e restauração ficaram no histórico",
+                historico.quantidade() == 5);
 
         System.out.println();
         System.out.println("Resultado: " + aprovados + " aprovado(s), " + reprovados + " reprovado(s).");

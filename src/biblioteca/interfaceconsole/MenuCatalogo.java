@@ -8,6 +8,7 @@ import biblioteca.modelo.Exemplar;
 import biblioteca.modelo.Titulo;
 import biblioteca.servico.CampoBusca;
 import biblioteca.servico.RegraNegocioException;
+import biblioteca.servico.ServicoAdministracao;
 import biblioteca.servico.ServicoCatalogo;
 
 import java.util.Arrays;
@@ -17,8 +18,7 @@ import java.util.List;
  * Submenu do catálogo (RF01, RF02, RF04, RF05, RF06 e RF07).
  *
  * <p>Só cuida da <b>interação</b>: as regras ficam no {@link ServicoCatalogo}. A numeração segue
- * o mapeamento do README. As opções 7 a 10 estão reservadas para os filtros (RF27) e para a
- * administração de exemplares (RF19 e RF20), que são de outros módulos.</p>
+ * o mapeamento do README. A opção 7 está reservada para os filtros (RF27).</p>
  */
 public class MenuCatalogo implements Menu {
 
@@ -31,16 +31,23 @@ public class MenuCatalogo implements Menu {
     private final Entrada entrada;
     /** Serviço que guarda e valida o catálogo. */
     private final ServicoCatalogo servico;
+    private final ServicoAdministracao administracao;
+    private final MenuAdministracao menuAdministracao;
 
     /**
      * Cria o submenu.
      *
-     * @param entrada leitura e escrita no console
-     * @param servico serviço que guarda e valida o catálogo
+     * @param entrada           leitura e escrita no console
+     * @param servico           serviço que guarda e valida o catálogo
+     * @param administracao     registra no histórico as alterações do catálogo
+     * @param menuAdministracao usado nas opções 8 a 10
      */
-    public MenuCatalogo(Entrada entrada, ServicoCatalogo servico) {
+    public MenuCatalogo(Entrada entrada, ServicoCatalogo servico,
+                        ServicoAdministracao administracao, MenuAdministracao menuAdministracao) {
         this.entrada = entrada;
         this.servico = servico;
+        this.administracao = administracao;
+        this.menuAdministracao = menuAdministracao;
     }
 
     /**
@@ -71,7 +78,10 @@ public class MenuCatalogo implements Menu {
         entrada.info("4 - Pesquisar títulos");
         entrada.info("5 - Listar e navegar");
         entrada.info("6 - Consultar disponibilidade");
-        entrada.info("7 a 10 - (filtros e administração de exemplares, em desenvolvimento)");
+        entrada.info("7 - Filtros (em desenvolvimento)");
+        entrada.info("8 - Alterar situação de exemplar");
+        entrada.info("9 - Registrar baixa de exemplar");
+        entrada.info("10 - Consultar exemplar");
         entrada.info("11 - Remover título");
         entrada.info("12 - Restaurar título removido");
         entrada.info("0 - Voltar");
@@ -85,8 +95,10 @@ public class MenuCatalogo implements Menu {
             case 4 -> pesquisar();
             case 5 -> listarOuNavegar();
             case 6 -> consultarDisponibilidade();
-            // Reservadas: 7 = filtros (RF27); 8 a 10 = administração de exemplares (RF19 e RF20).
-            case 7, 8, 9, 10 -> entrada.info("Esta opção ainda está em desenvolvimento.");
+            case 7 -> entrada.info("Esta opção ainda está em desenvolvimento.");
+            case 8 -> menuAdministracao.alterarSituacaoExemplar();
+            case 9 -> menuAdministracao.baixarExemplar();
+            case 10 -> menuAdministracao.consultarExemplar();
             case 11 -> removerTitulo();
             case 12 -> restaurarTitulo();
             default -> { /* 0: apenas volta */ }
@@ -107,7 +119,7 @@ public class MenuCatalogo implements Menu {
                 entrada.lerInteiro("Ano:", ServicoCatalogo.ANO_MINIMO, servico.anoMaximo()),
                 entrada.lerTextoObrigatorio("Categoria:"),
                 separarPalavras(entrada.lerTextoOpcional("Palavras-chave (separadas por vírgula):")));
-        Titulo criado = servico.cadastrarTitulo(isbn, dados);
+        Titulo criado = administracao.cadastrarTitulo(isbn, dados);
         entrada.info("Título cadastrado com sucesso:");
         exibirDetalhe(criado);
     }
@@ -125,7 +137,7 @@ public class MenuCatalogo implements Menu {
         EstadoConservacao estado =
                 estados[entrada.lerInteiro("Estado de conservação:", 1, estados.length) - 1];
 
-        Exemplar criado = servico.cadastrarExemplar(titulo.getIsbn(), codigo, estado);
+        Exemplar criado = administracao.cadastrarExemplar(titulo.getIsbn(), codigo, estado);
         entrada.info("Exemplar cadastrado com sucesso: " + criado);
     }
 
@@ -151,9 +163,7 @@ public class MenuCatalogo implements Menu {
             entrada.info("Nenhum dado foi alterado.");
             return;
         }
-        // Integração com a pilha (RF22): editarTitulo devolve os dados antigos, que devem ser
-        // empilhados para permitir o desfazer.
-        servico.editarTitulo(titulo.getIsbn(), novos);
+        administracao.editarTitulo(titulo.getIsbn(), novos);
         entrada.info("Dados atualizados com sucesso:");
         exibirDetalhe(titulo);
     }
@@ -223,7 +233,7 @@ public class MenuCatalogo implements Menu {
         entrada.info("--- Remover título ---");
         Titulo titulo = lerTitulo();
         if (entrada.confirmar("Remover \"" + titulo.getNomeCompleto() + "\"?")) {
-            servico.removerTitulo(titulo.getIsbn());
+            administracao.removerTitulo(titulo.getIsbn());
             entrada.info("Título removido. Ele pode ser restaurado na opção 12.");
         } else {
             entrada.info("Nenhum título foi removido.");
@@ -232,7 +242,7 @@ public class MenuCatalogo implements Menu {
 
     private void restaurarTitulo() {
         entrada.info("--- Restaurar título removido ---");
-        Titulo titulo = servico.restaurarTitulo(entrada.lerTextoObrigatorio("ISBN/código:"));
+        Titulo titulo = administracao.restaurarTitulo(entrada.lerTextoObrigatorio("ISBN/código:"));
         entrada.info("Título restaurado: " + titulo);
     }
 
