@@ -6,6 +6,7 @@ import biblioteca.interfaceconsole.Entrada;
 import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
+import biblioteca.interfaceconsole.MenuReservas;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
 import biblioteca.servico.ServicoCatalogo;
@@ -45,7 +46,7 @@ public class Main {
         menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
         // Cada integrante registra o seu módulo aqui:
         // menu.registrar(3, new MenuEmprestimos(...));
-        // menu.registrar(5, new MenuReservas(...));
+        menu.registrar(5, new MenuReservas(entrada, servicoCatalogo, servicoUsuario, politica, relogio));
         // menu.registrar(7, new MenuRelatorios(...));
         // menu.registrar(8, new MenuAdministracao(...));
 
