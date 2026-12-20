@@ -1,0 +1,16 @@
+# Código compilado e lista temporária de fontes (usada na compilação no Windows)
+out/
+fontes.txt
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

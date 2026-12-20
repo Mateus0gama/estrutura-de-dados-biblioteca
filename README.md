@@ -1,128 +1,190 @@
-Sistema de Gestão de Biblioteca Universitária
+# Sistema de Gestão de Biblioteca Universitária
 
-Projeto do Grupo 2 da disciplina Algoritmos e Estruturas de Dados I (Bacharelado em Sistemas de Informação, IFS Sergipe). Aplicação de console em Java, com dados fictícios mantidos em memória.
+Projeto do **Grupo 2** da disciplina **Algoritmos e Estruturas de Dados I** (Bacharelado em Sistemas de Informação — IFS Sergipe).
 
-O sistema modela o ciclo de vida dos exemplares e das solicitações dos usuários. As três estruturas exigidas, lista duplamente encadeada, fila e pilha, são implementadas pelo próprio grupo e usadas nas regras reais do sistema.
+Aplicação de console em Java com dados fictícios mantidos em memória que modela o ciclo de vida dos exemplares e das solicitações dos usuários. As três estruturas exigidas — **lista duplamente encadeada**, **fila** e **pilha** — foram implementadas do zero pelo grupo e aplicadas nas regras reais do sistema.
 
-Explicação completa das estruturas, das decisões de projeto e da complexidade: docs/EXPLICACAO_DO_PROJETO.md
-Documentação do código (JavaDoc): docs/javadoc/index.html
-Requisitos de ambiente
-JDK 17 ou superior. O projeto foi testado com o JDK 21. O código usa record, switch com seta e Optional, todos disponíveis a partir do Java 17.
-Nenhuma biblioteca externa é necessária.
+- **Explicação completa das estruturas, decisões de projeto e complexidade:** [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md)
+- **Documentação do código (JavaDoc):** [docs/javadoc/index.html](docs/javadoc/index.html)
+
+---
+
+## Requisitos de ambiente
+
+- **JDK 17 ou superior** (testado com JDK 21). O código utiliza `record`, `switch` com seta (`->`) e `Optional`, disponíveis a partir do Java 17.
+- Nenhuma biblioteca externa é necessária.
 
 Para verificar a versão instalada:
 
-bash
+```bash
 javac -version
-Compilação
+```
 
-Execute a partir da pasta raiz do projeto (a que contém src/, test/ e README.md).
+---
 
-Linux e macOS:
+## Compilação
 
-bash
+Execute os comandos a partir da pasta raiz do projeto (onde ficam `src/`, `test/` e `README.md`).
+
+**Linux e macOS:**
+
+```bash
 mkdir -p out
-javac -encoding UTF-8 -d out $(find src test -name "\*.java")
+javac -encoding UTF-8 -d out $(find src test -name "*.java")
+```
 
-Windows (PowerShell ou Prompt de Comando):
+**Windows (PowerShell ou Prompt de Comando):**
 
-bat
+```cmd
 mkdir out
 dir /s /b src\*.java test\*.java > fontes.txt
 javac -encoding UTF-8 -d out @fontes.txt
+```
 
-A compilação deve terminar sem erros nem avisos.
+> A compilação deve terminar sem erros nem avisos.
 
-Execução
+---
 
-Linux e macOS:
+## Execução
 
-bash
+**Linux e macOS:**
+
+```bash
 java -Dstdout.encoding=UTF-8 -cp out biblioteca.Main
+```
 
-Windows: antes de executar, ative a codificação UTF-8 no terminal, para que os acentos apareçam corretamente:
+**Windows:** antes de executar, ative a codificação UTF-8 no terminal para que os acentos apareçam corretamente:
 
-bat
+```cmd
 chcp 65001
 java -Dstdout.encoding=UTF-8 -cp out biblioteca.Main
+```
 
-Ao iniciar, o sistema carrega os dados de demonstração (seção abaixo) e mostra o menu principal. Digite o número da opção e pressione ENTER. A opção 0 volta ao menu anterior ou encerra o programa.
+Ao iniciar, o sistema carrega automaticamente os dados de demonstração e exibe o menu principal. Digite o número da opção desejada e pressione `ENTER`. A opção `0` volta ao menu anterior ou encerra o programa.
 
-Testes de validação
+---
 
-O arquivo test/biblioteca/testes/CenariosValidacao.java executa os 15 cenários, incluindo os sete obrigatórios da seção 7 do enunciado:
+## Testes de validação
 
-bash
+O arquivo `test/biblioteca/testes/CenariosValidacao.java` executa os **15 cenários de teste**, incluindo os sete obrigatórios da seção 7 do enunciado:
+
+```bash
 java -cp out biblioteca.testes.CenariosValidacao
+```
 
-A saída esperada é uma linha [OK] para cada cenário e, no final, Resultado: 15 aprovado(s), 0 reprovado(s). O programa termina com código 1 se algum cenário falhar.
+A saída esperada é uma linha `[OK]` para cada cenário e, ao final:
 
-Dados de demonstração
+```text
+Resultado: 15 aprovado(s), 0 reprovado(s).
+```
 
-Carregados automaticamente. Todos são fictícios.
+> O programa encerra com código de saída `1` caso algum cenário falhe.
 
-Títulos (ISBN): 978-0001 Dom Casmurro · 978-0002 Estruturas de Dados · 978-0003 Clean Code Fictício · 978-0004 Cordel do Sertão · 978-0005 Introdução à Libras · 978-0006 Redes de Computadores
+---
 
-Exemplares (patrimônio): PAT-0001 a PAT-0012, distribuídos pelos títulos acima. Exemplo: PAT-0001 e PAT-0002 são cópias de Dom Casmurro; PAT-0005 é a única cópia de Clean Code Fictício.
+## Dados de demonstração
 
-Usuários (matrícula): 2024001 Maria · 2024002 João · 2024003 Paula · 2024004 Lucas
+Carregados automaticamente na inicialização (todos fictícios):
 
-Regras configuradas em Main: limite de 3 empréstimos simultâneos; multa de R$ 1,50 por dia de atraso; prazo de empréstimo de 14 dias; renovação de 7 dias (uma vez); prazo para retirar reserva de 2 dias.
+- **Títulos (ISBN):**
+  - `978-0001` — Dom Casmurro
+  - `978-0002` — Estruturas de Dados
+  - `978-0003` — Clean Code Fictício
+  - `978-0004` — Cordel do Sertão
+  - `978-0005` — Introdução à Libras
+  - `978-0006` — Redes de Computadores
+- **Exemplares (patrimônio):** `PAT-0001` a `PAT-0012`, distribuídos entre os títulos acima (ex.: `PAT-0001` e `PAT-0002` são cópias de _Dom Casmurro_; `PAT-0005` é a única cópia de _Clean Code Fictício_).
+- **Usuários (matrícula):**
+  - `2024001` — Maria
+  - `2024002` — João
+  - `2024003` — Paula
+  - `2024004` — Lucas
+- **Regras configuradas em `Main`:**
+  - Limite de **3** empréstimos simultâneos
+  - Multa de **R$ 1,50** por dia de atraso
+  - Prazo de empréstimo de **14 dias**
+  - Renovação de **7 dias** (permitida uma vez)
+  - Prazo para retirar reserva de **2 dias**
 
-Roteiro de demonstração
+---
 
-Siga esta sequência para mostrar as principais funcionalidades. Os números são as opções dos menus.
+## Roteiro de demonstração
 
-Empréstimo. 3 → 1 → matrícula 2024001, patrimônio PAT-0003.
-Recusa. 3 → 1 → matrícula 2024002, patrimônio PAT-0003. O sistema informa que o exemplar não está disponível.
-Fila de reservas. Empreste também PAT-0004 (3 → 1 → 2024003, PAT-0004). Depois, 5 → 1 → 2024002 com ISBN 978-0002 (posição 1) e 2024004 com ISBN 978-0002 (posição 2).
-Devolução e atendimento da fila. 4 → 1 → PAT-0003. O exemplar passa a ficar reservado para 2024002. Consulte com 5 → 3 → 2024002.
-Retirada da reserva. 3 → 3 → 2024002, ISBN 978-0002.
-Atraso e multa. 8 → 3 → avance 20 dias. Depois 4 → 2 lista os atrasados (aparecem PAT-0003 e PAT-0004, porque ambos foram retirados na data de hoje). Devolva PAT-0004 com 4 → 1. A multa de R$ 9,00 (6 dias de atraso) aparece em 6 → 1 → 2024003.
-Bloqueio. Tente emprestar com 2024003 (3 → 1, PAT-0001). A operação é recusada porque há multa pendente.
-Desfazer. Primeiro, crie uma operação reversível: 1 → 8 → PAT-0007, opção 2 (danificado). Depois, 8 → 1 mostra o histórico em ordem LIFO, e 8 → 2 desfaz a última operação reversível (o exemplar PAT-0007 volta a ficar disponível).
-Relatórios. 7 → 1 (títulos mais emprestados), 7 → 2 (atrasos e multas), 7 → 4 (indicadores).
-Testes. Rode CenariosValidacao (comando acima) e mostre a saída.
-Requisitos funcionais e onde estão
-Requisito Onde o usuário acessa Classe principal
-RF01 a RF04 (cadastros e edição) Catálogo 1–3; Usuários 1–2 Biblioteca
-RF05, RF06, RF27 (pesquisa, navegação, filtros) Catálogo 4, 5, 7 Biblioteca
-RF07 (disponibilidade) Catálogo 6 Biblioteca.disponibilidade
-RF08, RF09 (empréstimo e bloqueios) Empréstimos 1 Biblioteca.emprestar
-RF10, RF11 (devolução e multa simulada) Devoluções 1 Biblioteca.devolver
-RF12 (renovação) Empréstimos 2 Biblioteca.renovar
-RF13 a RF17 (reservas e fila) Reservas 1–4; Empréstimos 3 Biblioteca, Fila
-RF18 (empréstimos ativos, atrasados e histórico) Empréstimos 4 Biblioteca.emprestimosDoUsuario
-RF19, RF20 (perdido, danificado, manutenção, baixa) Catálogo 8–10 Biblioteca
-RF21, RF22 (histórico e desfazer) Administração 1–2 Pilha, Biblioteca
-RF23 a RF26 (relatórios e indicadores) Relatórios 1–4 Relatorios
-RF28 (menus) Menu principal e submenus MenuConsole
+Siga a sequência abaixo para apresentar as principais funcionalidades do sistema (os números representam as opções dos menus):
 
-Operações reversíveis (RF22): cadastro de título, edição de dados bibliográficos, cadastro de exemplar, registro de exemplar como perdido, danificado ou em manutenção, e cancelamento de reserva ainda na fila. Os limites de cada uma estão em docs/EXPLICACAO_DO_PROJETO.md, seção 5.7.
+1. **Empréstimo:** acesse `3 → 1`, informe matrícula `2024001` e patrimônio `PAT-0003`.
+2. **Recusa por indisponibilidade:** acesse `3 → 1`, informe matrícula `2024002` e patrimônio `PAT-0003`. O sistema informa que o exemplar não está disponível.
+3. **Fila de reservas:** empreste também `PAT-0004` (`3 → 1` → `2024003`, `PAT-0004`). Em seguida, acesse `5 → 1` e registre `2024002` com ISBN `978-0002` (posição 1) e `2024004` com ISBN `978-0002` (posição 2).
+4. **Devolução e atendimento da fila:** acesse `4 → 1` e devolva `PAT-0003`. O exemplar passa automaticamente a ficar reservado para `2024002`.
+5. **Consulta de reserva:** verifique o status em `5 → 3 → 2024002`.
+6. **Retirada da reserva:** acesse `3 → 3` e informe `2024002` e ISBN `978-0002`.
+7. **Atraso e multa:** acesse `8 → 3` e avance **20 dias**. Depois, `4 → 2` lista os empréstimos atrasados (`PAT-0003` e `PAT-0004`, ambos retirados na data atual). Devolva `PAT-0004` em `4 → 1`; a multa de **R$ 9,00** (6 dias de atraso) aparecerá em `6 → 1 → 2024003`.
+8. **Bloqueio por multa:** tente realizar um empréstimo com `2024003` (`3 → 1`, `PAT-0001`). A operação é recusada devido à multa pendente.
+9. **Desfazer (pilha LIFO):** crie uma operação reversível em `1 → 8 → PAT-0007`, opção `2` (danificado). Depois, `8 → 1` exibe o histórico em ordem LIFO, e `8 → 2` desfaz a última operação reversível (fazendo `PAT-0007` voltar a ficar disponível).
+10. **Relatórios:** consulte `7 → 1` (títulos mais emprestados), `7 → 2` (atrasos e multas) e `7 → 4` (indicadores).
+11. **Testes automatizados:** execute `CenariosValidacao` (comando na seção de testes) e confira a saída.
 
-Organização dos pacotes
-text
+---
+
+## Requisitos funcionais e mapeamento
+
+| Requisito                                               | Onde o usuário acessa           | Classe principal                  |
+| :------------------------------------------------------ | :------------------------------ | :-------------------------------- |
+| **RF01 a RF04** (cadastros e edição)                    | Catálogo `1–3`; Usuários `1–2`  | `Biblioteca`                      |
+| **RF05, RF06, RF27** (pesquisa, navegação, filtros)     | Catálogo `4, 5, 7`              | `Biblioteca`                      |
+| **RF07** (disponibilidade)                              | Catálogo `6`                    | `Biblioteca.disponibilidade`      |
+| **RF08, RF09** (empréstimo e bloqueios)                 | Empréstimos `1`                 | `Biblioteca.emprestar`            |
+| **RF10, RF11** (devolução e multa simulada)             | Devoluções `1`                  | `Biblioteca.devolver`             |
+| **RF12** (renovação)                                    | Empréstimos `2`                 | `Biblioteca.renovar`              |
+| **RF13 a RF17** (reservas e fila)                       | Reservas `1–4`; Empréstimos `3` | `Biblioteca`, `Fila`              |
+| **RF18** (empréstimos ativos, atrasados e histórico)    | Empréstimos `4`                 | `Biblioteca.emprestimosDoUsuario` |
+| **RF19, RF20** (perdido, danificado, manutenção, baixa) | Catálogo `8–10`                 | `Biblioteca`                      |
+| **RF21, RF22** (histórico e desfazer)                   | Administração `1–2`             | `Pilha`, `Biblioteca`             |
+| **RF23 a RF26** (relatórios e indicadores)              | Relatórios `1–4`                | `Relatorios`                      |
+| **RF28** (menus)                                        | Menu principal e submenus       | `MenuConsole`                     |
+
+- **Operações reversíveis (RF22):** cadastro de título, edição de dados bibliográficos, cadastro de exemplar, registro de exemplar como perdido, danificado ou em manutenção, e cancelamento de reserva ainda na fila. Os limites de cada operação estão detalhados em [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md) (seção 5.7).
+
+---
+
+## Organização dos pacotes
+
+```text
 src/biblioteca/
-├── Main.java ponto de entrada e parâmetros da política
-├── modelo/ entidades e estados (Titulo, Exemplar, Usuario, Emprestimo, Reserva, Operacao)
-├── estruturas/ lista duplamente encadeada, fila e pilha (implementadas pelo grupo)
-├── servico/ regras de negócio (Biblioteca), relatórios, relógio e exceções
-├── interfaceconsole/ leitura validada da entrada e menus
-└── dados/ dados fictícios de demonstração
-test/biblioteca/testes/ cenários de validação
-docs/ explicação do projeto e JavaDoc
+├── Main.java                    # Ponto de entrada e parâmetros da política
+├── modelo/                      # Entidades e estados (Titulo, Exemplar, Usuario, Emprestimo, Reserva, Operacao)
+├── estruturas/                  # Lista duplamente encadeada, fila e pilha (implementadas pelo grupo)
+├── servico/                     # Regras de negócio (Biblioteca), relatórios, relógio e exceções
+├── interfaceconsole/            # Leitura validada da entrada e menus
+└── dados/                       # Dados fictícios de demonstração
+test/biblioteca/testes/          # Cenários de validação
+docs/                            # Explicação do projeto e JavaDoc
+```
 
-A camada servico não conhece o console. A camada interfaceconsole não contém regras. Essa separação é o que permite trocar a interface sem alterar as regras.
+> **Arquitetura:** A camada `servico` não conhece o console, e a camada `interfaceconsole` não contém regras de negócio. Essa separação permite substituir a interface sem alterar nenhuma regra do sistema.
 
-Limitações conhecidas
+---
 
-Lista completa e justificativas em docs/EXPLICACAO_DO_PROJETO.md, seção 8. As mais importantes:
+## Limitações conhecidas
 
-Os dados são mantidos apenas em memória e se perdem ao encerrar o programa.
-Empréstimos e devoluções não podem ser desfeitos, para não deixar multas e filas inconsistentes.
-Não há notificações ao usuário quando uma reserva é liberada; o evento fica apenas no histórico.
-A quitação de multa é simulada, sem controle de pagamento.
-A verificação de unicidade percorre a lista (O(n)), o que é adequado ao volume da demonstração.
-Extensões opcionais
+A lista completa e suas justificativas estão em [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md) (seção 8). As principais são:
 
-O enunciado lista extensões opcionais. Nenhuma foi implementada nesta versão: importação de catálogo por arquivo, persistência em arquivo, recomendação de leitura por categoria, comprovante textual e reserva com prazo configurável. A arquitetura em camadas facilita a inclusão de qualquer uma delas.
+- Os dados são mantidos apenas em memória e são perdidos ao encerrar o programa.
+- Empréstimos e devoluções não podem ser desfeitos, evitando inconsistências em multas e filas de reserva.
+- Não há envio de notificações ao usuário quando uma reserva é liberada; o evento fica registrado apenas no histórico.
+- A quitação de multa é simulada, sem controle financeiro de pagamento.
+- A verificação de unicidade percorre a lista linearmente ($O(n)$), o que é adequado ao volume da demonstração.
+
+---
+
+## Extensões opcionais
+
+O enunciado lista extensões opcionais que **não foram implementadas** nesta versão:
+
+- Importação de catálogo por arquivo
+- Persistência de dados em arquivo
+- Recomendação de leitura por categoria
+- Emissão de comprovante textual
+- Reserva com prazo configurável
+
+A arquitetura em camadas adotada no projeto facilita a inclusão futura de qualquer uma dessas funcionalidades.
