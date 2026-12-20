@@ -1,5 +1,6 @@
 package biblioteca.modelo;
 
+import java.math.BigDecimal;
 import biblioteca.servico.RegraNegocioException;
 import biblioteca.servico.Validacao;
 
@@ -32,6 +33,7 @@ public class Usuario {
     private String contato;
     private SituacaoUsuario situacao;
     private boolean bloqueado;
+    private BigDecimal multaPendente = BigDecimal.ZERO;
 
     /**
      * Cria um usuário novo, ativo e sem bloqueio.
@@ -129,12 +131,31 @@ public class Usuario {
      *
      * <p>O limite de empréstimos simultâneos <b>não</b> é verificado aqui,
      * pois depende dos empréstimos em andamento, de responsabilidade do
-     * módulo de empréstimos.</p>
+     * {@code ServicoEmprestimo}. Atrasos também ficam a cargo desse serviço.</p>
      *
-     * @return {@code true} se ativo e não bloqueado
+     * @return {@code true} se ativo, sem bloqueio e sem multa pendente
      */
     public boolean podeEmprestar() {
-        return isAtivo() && !bloqueado;
+        return isAtivo() && !bloqueado && multaPendente.signum() == 0;
+    }
+
+    /** @return soma das multas simuladas ainda não quitadas */
+    public BigDecimal getMultaPendente() {
+        return multaPendente;
+    }
+
+    /**
+     * Soma uma multa simulada à dívida do usuário.
+     *
+     * @param valor valor a acrescentar; deve ser positivo
+     */
+    public void acrescentarMulta(BigDecimal valor) {
+        multaPendente = multaPendente.add(valor);
+    }
+
+    /** Zera a multa pendente (quitação simulada). */
+    public void quitarMulta() {
+        multaPendente = BigDecimal.ZERO;
     }
 
     // ----------------------------------------------------------- getters
