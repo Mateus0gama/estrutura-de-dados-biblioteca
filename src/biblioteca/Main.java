@@ -3,12 +3,15 @@ package biblioteca;
 import biblioteca.dados.DadosCatalogo;
 import biblioteca.dados.DadosUsuarios;
 import biblioteca.interfaceconsole.Entrada;
+import biblioteca.interfaceconsole.MenuAdministracao;
 import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
+import biblioteca.servico.ServicoAdministracao;
 import biblioteca.servico.ServicoCatalogo;
+import biblioteca.servico.ServicoHistorico;
 import biblioteca.servico.ServicoUsuario;
 
 /**
@@ -35,19 +38,26 @@ public class Main {
 
         ServicoCatalogo servicoCatalogo = new ServicoCatalogo(relogio);
         ServicoUsuario servicoUsuario = new ServicoUsuario();
+        ServicoHistorico servicoHistorico = new ServicoHistorico(relogio);
+        ServicoAdministracao servicoAdministracao =
+                new ServicoAdministracao(servicoCatalogo, servicoHistorico);
 
         // Dados fictícios de demonstração (cada módulo carrega os seus).
         DadosCatalogo.carregar(servicoCatalogo);
         DadosUsuarios.carregar(servicoUsuario);
 
+        MenuAdministracao menuAdministracao = new MenuAdministracao(
+                entrada, servicoAdministracao, servicoHistorico, relogio);
+
         MenuPrincipal menu = new MenuPrincipal(entrada, relogio);
-        menu.registrar(1, new MenuCatalogo(entrada, servicoCatalogo));
+        menu.registrar(1, new MenuCatalogo(
+                entrada, servicoCatalogo, servicoAdministracao, menuAdministracao));
         menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
         // Cada integrante registra o seu módulo aqui:
         // menu.registrar(3, new MenuEmprestimos(...));
         // menu.registrar(5, new MenuReservas(...));
         // menu.registrar(7, new MenuRelatorios(...));
-        // menu.registrar(8, new MenuAdministracao(...));
+        menu.registrar(8, menuAdministracao);
 
         try {
             menu.executar();
