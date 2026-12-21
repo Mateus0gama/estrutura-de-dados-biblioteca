@@ -8,7 +8,8 @@ public class Reserva {
         PENDENTE("Pendente"),
         ATENDIDA("Atendida"),
         CANCELADA("Cancelada"),
-        EXPIRADA("Expirada");
+        EXPIRADA("Expirada"),
+        RETIRADA("Retirada");
 
         private final String descricao;
 
@@ -25,8 +26,9 @@ public class Reserva {
     private final String matricula;
     private final String isbn;
     private final LocalDate dataReserva;
-    private final LocalDate dataLimite;
+    private LocalDate dataLimite;
     private Situacao situacao;
+    private String codigoExemplar;
 
     public Reserva(int id, String matricula, String isbn, LocalDate dataReserva, LocalDate dataLimite) {
         this.id = id;
@@ -65,6 +67,29 @@ public class Reserva {
         this.situacao = Situacao.ATENDIDA;
     }
 
+    /**
+     * Marca a reserva como atendida com um exemplar separado para ela. O prazo de retirada
+     * passa a contar a partir do atendimento, e não da data em que a reserva foi feita.
+     *
+     * @param codigoExemplar código patrimonial do exemplar separado
+     * @param novoLimite último dia para retirar o exemplar
+     */
+    public void atenderComExemplar(String codigoExemplar, LocalDate novoLimite) {
+        this.codigoExemplar = codigoExemplar;
+        this.dataLimite = novoLimite;
+        this.situacao = Situacao.ATENDIDA;
+    }
+
+    /** @return código patrimonial do exemplar separado, ou {@code null} se ainda não atendida */
+    public String getCodigoExemplar() {
+        return codigoExemplar;
+    }
+
+    /** Marca a reserva como retirada: o exemplar virou empréstimo. */
+    public void retirar() {
+        this.situacao = Situacao.RETIRADA;
+    }
+    
     public void cancelar() {
         this.situacao = Situacao.CANCELADA;
     }

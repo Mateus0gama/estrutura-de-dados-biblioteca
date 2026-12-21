@@ -8,11 +8,18 @@ import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
 import biblioteca.interfaceconsole.MenuReservas;
+import biblioteca.interfaceconsole.MenuEmprestimos;
+import biblioteca.interfaceconsole.MenuDevolucoes;
+import biblioteca.interfaceconsole.MenuMultas;
+import biblioteca.interfaceconsole.MenuRelatorios;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
 import biblioteca.servico.ServicoAdministracao;
 import biblioteca.servico.ServicoCatalogo;
+import biblioteca.servico.ServicoEmprestimo;
 import biblioteca.servico.ServicoHistorico;
+import biblioteca.servico.ServicoRelatorios;
+import biblioteca.servico.ServicoReserva;
 import biblioteca.servico.ServicoUsuario;
 
 /**
@@ -43,6 +50,15 @@ public class Main {
         ServicoAdministracao servicoAdministracao =
                 new ServicoAdministracao(servicoCatalogo, servicoHistorico);
 
+
+         // Um único ServicoReserva é compartilhado por reservas e empréstimos: a devolução
+        // precisa atender a mesma fila que o menu de reservas consulta.
+        ServicoReserva servicoReserva = new ServicoReserva(servicoCatalogo, servicoUsuario, relogio);
+        ServicoEmprestimo servicoEmprestimo = new ServicoEmprestimo(
+                servicoCatalogo, servicoUsuario, servicoReserva, servicoHistorico, relogio, politica);
+        ServicoRelatorios servicoRelatorios = new ServicoRelatorios(
+                servicoCatalogo, servicoUsuario, servicoEmprestimo);        
+
         // Dados fictícios de demonstração (cada módulo carrega os seus).
         DadosCatalogo.carregar(servicoCatalogo);
         DadosUsuarios.carregar(servicoUsuario);
@@ -54,10 +70,11 @@ public class Main {
         menu.registrar(1, new MenuCatalogo(
                 entrada, servicoCatalogo, servicoAdministracao, menuAdministracao));
         menu.registrar(2, new MenuUsuarios(entrada, servicoUsuario));
-        // Cada integrante registra o seu módulo aqui:
-        // menu.registrar(3, new MenuEmprestimos(...));
-        menu.registrar(5, new MenuReservas(entrada, servicoCatalogo, servicoUsuario, politica, relogio));
-        // menu.registrar(7, new MenuRelatorios(...));
+        menu.registrar(3, new MenuEmprestimos(entrada, servicoEmprestimo));
+        menu.registrar(4, new MenuDevolucoes(entrada, servicoEmprestimo));
+        menu.registrar(5, new MenuReservas(entrada, servicoReserva, servicoCatalogo, relogio));
+        menu.registrar(6, new MenuMultas(entrada, servicoEmprestimo));
+        menu.registrar(7, new MenuRelatorios(entrada, servicoRelatorios));
         menu.registrar(8, menuAdministracao);
 
         try {
