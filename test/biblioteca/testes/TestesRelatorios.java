@@ -1,6 +1,17 @@
 package biblioteca.testes;
 
 import biblioteca.dados.DadosCatalogo;
+import biblioteca.dados.DadosUsuarios;
+import biblioteca.servico.PoliticaBiblioteca;
+import biblioteca.servico.RegraNegocioException;
+import biblioteca.servico.ServicoEmprestimo;
+import biblioteca.servico.ServicoHistorico;
+import biblioteca.servico.ServicoRelatorios;
+import biblioteca.servico.ServicoReserva;
+import biblioteca.servico.ServicoUsuario;
+
+import java.time.LocalDate;
+import java.util.List;
 import biblioteca.modelo.Disponibilidade;
 import biblioteca.modelo.Exemplar;
 import biblioteca.modelo.Titulo;
@@ -10,13 +21,13 @@ import biblioteca.servico.ServicoFiltro;
 import biblioteca.servico.ServicoIndicador;
 
 /**
- * Testes dos indicadores e filtros do catálogo.
+ * Testes de integração dos relatórios, indicadores e filtros (RF23 a RF27).
  */
 public class TestesRelatorios {
 
     public static void main(String[] args) {
 
-        Relogio relogio = new Relogio();
+        Relogio relogio = new Relogio(LocalDate.of(2026, 3, 1));
 
         ServicoCatalogo catalogo =
                 new ServicoCatalogo(relogio);
@@ -27,9 +38,76 @@ public class TestesRelatorios {
 
         testarIndicadores(catalogo);
         testarFiltros(catalogo);
+        testarMovimentacoes(catalogo, relogio);
 
         System.out.println(
                 "Todos os testes foram concluídos com sucesso!");
+    }
+
+    private static void testarMovimentacoes(ServicoCatalogo catalogo, Relogio relogio) {
+        var usuarios = new ServicoUsuario();
+        DadosUsuarios.carregar(usuarios);
+        var reservas = new ServicoReserva(catalogo, usuarios, relogio);
+        var emprestimos = new ServicoEmprestimo(catalogo, usuarios, reservas,
+                new ServicoHistorico(relogio), relogio, PoliticaBiblioteca.padrao());
+        var relatorios = new ServicoRelatorios(catalogo, usuarios, emprestimos);
+        var inicio = relogio.hoje();
+        verificar(relatorios.titulosMaisEmprestados(inicio, inicio, 5).isEmpty(),
+                "O histórico inicial deve estar vazio.");
+        emprestimos.emprestar("2024001", "PAT-0001");
+        emprestimos.devolver("PAT-0001");
+        relogio.avancarDias(1);
+        var fim = relogio.hoje();
+        var aberto = emprestimos.emprestar("2024002", "PAT-0002");
+        emprestimos.emprestar("2024001", "PAT-0003");
+        emprestimos.devolver("PAT-0003");
+
+        verificar(relatorios.titulosMaisEmprestados(inicio, fim, 1).equals(
+                List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 2))),
+                "RF23 deve agrupar exemplares por ISBN e respeitar o limite.");
+        var empate = relatorios.titulosMaisEmprestados(fim, fim, 5);
+        verificar(empate.size() == 2 && empate.get(0).descricao().equals("Dom Casmurro")
+                && empate.get(0).quantidade() == 1, "Período de um dia ou desempate incorreto.");
+        var ranking = relatorios.usuariosComMaisEmprestimos(inicio, fim, 5);
+        verificar(ranking.size() == 2 && ranking.get(0).descricao().equals("Maria (2024001)")
+                && ranking.get(0).quantidade() == 2 && ranking.get(1).quantidade() == 1,
+                "RF25 deve incluir as devoluções no histórico.");
+        try {
+            relatorios.usuariosComMaisEmprestimos(fim, inicio, 1);
+            throw new AssertionError("Período invertido aceito.");
+        } catch (RegraNegocioException esperada) {
+            verificar(esperada.getMessage().contains("data final"), "Erro inesperado de período.");
+        }
+
+        relogio.definirHoje(aberto.getDataPrevista());
+        verificar(relatorios.emprestimosAtrasados().isEmpty(), "Ainda está no prazo.");
+        relogio.avancarDias(1);
+        verificar(relatorios.emprestimosAtrasados().equals(List.of(aberto))
+                && relatorios.usuariosComMultaPendente().isEmpty(), "RF24 antes da devolução.");
+        var multa = emprestimos.devolver("PAT-0002");
+        var devedores = relatorios.usuariosComMultaPendente();
+        verificar(relatorios.emprestimosAtrasados().isEmpty() && devedores.size() == 1
+                && devedores.get(0).getMatricula().equals("2024002")
+                && devedores.get(0).getMultaPendente().compareTo(multa) == 0,
+                "RF24 deve mostrar o saldo lançado na devolução.");
+        emprestimos.quitarMulta("2024002");
+        verificar(relatorios.usuariosComMultaPendente().isEmpty(), "Multa quitada ainda pendente.");
+
+        reservas.reservar("2024001", "978-0001");
+        reservas.reservar("2024002", "978-0001");
+        verificar(new ServicoFiltro(catalogo).porDisponibilidade(false).tamanho() == 1,
+                "RF27 deve refletir as reservas.");
+        relogio.avancarDias(1);
+        reservas.reservar("2024003", "978-0001");
+        reservas.reservar("2024004", "978-0001");
+        relogio.avancarDias(2);
+        verificar(reservas.expirarTodasReservasVencidas() == 2, "Expiração simultânea incorreta.");
+        emprestimos.retirarReserva("2024003", "978-0001");
+        var dados = relatorios.indicadoresAcervo().exemplaresPorSituacao();
+        verificar(dados.get(Exemplar.Situacao.EMPRESTADO) == 1
+                && dados.get(Exemplar.Situacao.RESERVADO) == 1
+                && dados.get(Exemplar.Situacao.DISPONIVEL) == 10, "RF26 após retirada.");
+        System.out.println("Teste de movimentações e relatórios: OK");
     }
 
     private static void testarCatalogoVazio(
@@ -90,6 +168,9 @@ public class TestesRelatorios {
 
         ServicoFiltro filtro =
                 new ServicoFiltro(catalogo);
+        verificar(filtro.porAutor("Marina").tamanho() == 2, "Filtro por autor incorreto.");
+        verificar(filtro.porCategoria("Literatura").tamanho() == 2, "Filtro por categoria incorreto.");
+        verificar(filtro.porAutor("Inexistente").estaVazia(), "Autor inexistente encontrado.");
 
         for (Exemplar.Situacao situacao
                 : Exemplar.Situacao.values()) {

@@ -1,42 +1,30 @@
 package biblioteca.interfaceconsole;
 
-import biblioteca.modelo.Emprestimo;
 import biblioteca.modelo.Exemplar;
 import biblioteca.modelo.Titulo;
 import biblioteca.servico.RegraNegocioException;
 import biblioteca.servico.ServicoCatalogo;
 import biblioteca.servico.ServicoFiltro;
 import biblioteca.servico.ServicoIndicador;
-import biblioteca.servico.ServicoRelatorio;
-
-import java.util.List;
+import biblioteca.servico.ServicoRelatorios;
 
 /**
- * Submenu de relatórios, indicadores e filtros.
- * Contempla os requisitos RF23 a RF27.
+ * Menu de relatórios, indicadores e filtros.
+ * Responsável pelos requisitos RF23 a RF27.
  */
 public class MenuRelatorios implements Menu {
 
     private final Entrada entrada;
-    private final ServicoCatalogo catalogo;
     private final ServicoFiltro filtro;
     private final ServicoIndicador indicador;
-    private final ServicoRelatorio relatorio;
-
-    public MenuRelatorios(
-            Entrada entrada,
-            ServicoCatalogo catalogo) {
-
-        this(entrada, catalogo, null);
-    }
+    private final ServicoRelatorios relatorio;
 
     public MenuRelatorios(
             Entrada entrada,
             ServicoCatalogo catalogo,
-            ServicoRelatorio relatorio) {
+            ServicoRelatorios relatorio) {
 
         this.entrada = entrada;
-        this.catalogo = catalogo;
         this.filtro = new ServicoFiltro(catalogo);
         this.indicador = new ServicoIndicador(catalogo);
         this.relatorio = relatorio;
@@ -105,7 +93,98 @@ public class MenuRelatorios implements Menu {
     }
 
     /**
-     * RF26 - Apresenta os indicadores do catálogo.
+     * RF23 - Ranking de títulos mais emprestados.
+     */
+    private void rankingTitulos() {
+
+        entrada.info("\n===== TÍTULOS MAIS EMPRESTADOS =====");
+
+        exibirRanking(true);
+    }
+
+    /** RF23 e RF25 usam o mesmo período inclusivo e limite de resultados. */
+    private void exibirRanking(boolean porTitulo) {
+        var inicio = entrada.lerData("Data inicial (dd/mm/aaaa): ");
+        var fim = entrada.lerData("Data final (dd/mm/aaaa): ");
+
+        int limite = entrada.lerInteiro(
+                "Quantidade de resultados: ",
+                1, Integer.MAX_VALUE);
+
+        var ranking = porTitulo
+                ? relatorio.titulosMaisEmprestados(inicio, fim, limite)
+                : relatorio.usuariosComMaisEmprestimos(inicio, fim, limite);
+
+        int posicao = 1;
+
+        for (var item : ranking) {
+
+            entrada.info(posicao++ + ". "
+                    + item.descricao()
+                    + " | Empréstimos: "
+                    + item.quantidade());
+        }
+
+        if (ranking.isEmpty()) {
+            entrada.info("Nenhum empréstimo no período.");
+        }
+    }
+
+    /**
+     * RF24 - Empréstimos atrasados e multas pendentes.
+     */
+    private void exibirAtrasosEMultas() {
+
+        entrada.info("\n===== EMPRÉSTIMOS ATRASADOS =====");
+
+        var atrasos = relatorio.emprestimosAtrasados();
+
+        for (var emprestimo : atrasos) {
+
+            entrada.info(
+                    "Matrícula: " + emprestimo.getMatricula()
+                            + " | Exemplar: "
+                            + emprestimo.getPatrimonio()
+                            + " | Prazo: "
+                            + emprestimo.getDataPrevista());
+        }
+
+        if (atrasos.isEmpty()) {
+            entrada.info("Nenhum empréstimo atrasado.");
+        }
+
+        entrada.info("\n===== MULTAS PENDENTES =====");
+
+        var devedores =
+                relatorio.usuariosComMultaPendente();
+
+        for (var usuario : devedores) {
+
+            entrada.info(
+                    "Usuário: " + usuario.getNome()
+                            + " | Matrícula: "
+                            + usuario.getMatricula()
+                            + " | Multa pendente: R$ "
+                            + usuario.getMultaPendente());
+        }
+
+        if (devedores.isEmpty()) {
+            entrada.info("Nenhuma multa pendente.");
+        }
+    }
+
+    /**
+     * RF25 - Ranking de usuários com mais empréstimos.
+     */
+    private void rankingUsuarios() {
+
+        entrada.info("\n===== USUÁRIOS COM MAIS EMPRÉSTIMOS =====");
+
+        exibirRanking(false);
+    }
+
+    /**
+     * RF26 - Indicadores gerais do acervo.
      */
     private void exibirIndicadores() {
 
@@ -119,19 +198,26 @@ public class MenuRelatorios implements Menu {
         entrada.info("Exemplares no acervo: "
                 + dados.totalExemplares());
 
-        entrada.info("Disponíveis: " + dados.disponiveis());
+        entrada.info("Disponíveis: "
+                + dados.disponiveis());
 
-        entrada.info("Emprestados: " + dados.emprestados());
+        entrada.info("Emprestados: "
+                + dados.emprestados());
 
-        entrada.info("Reservados: " + dados.reservados());
+        entrada.info("Reservados: "
+                + dados.reservados());
 
-        entrada.info("Em manutenção: " + dados.emManutencao());
+        entrada.info("Em manutenção: "
+                + dados.emManutencao());
 
-        entrada.info("Danificados: " + dados.danificados());
+        entrada.info("Danificados: "
+                + dados.danificados());
 
-        entrada.info("Perdidos: " + dados.perdidos());
+        entrada.info("Perdidos: "
+                + dados.perdidos());
 
-        entrada.info("Baixados: " + dados.baixados());
+        entrada.info("Baixados: "
+                + dados.baixados());
 
         entrada.info("Total de registros: "
                 + dados.totalRegistros());
@@ -141,6 +227,8 @@ public class MenuRelatorios implements Menu {
      * RF27 - Exibe os títulos encontrados.
      */
     private void listarTitulos(Iterable<Titulo> titulos) {
+
+        entrada.info("\n===== RESULTADO DA PESQUISA =====");
 
         int quantidade = 0;
 
@@ -157,6 +245,9 @@ public class MenuRelatorios implements Menu {
         entrada.info("Total encontrado: " + quantidade);
     }
 
+    /**
+     * RF27 - Filtro por disponibilidade.
+     */
     private void filtrarDisponibilidade() {
 
         entrada.info("1. Com exemplares disponíveis");
@@ -169,6 +260,9 @@ public class MenuRelatorios implements Menu {
                 filtro.porDisponibilidade(opcao == 1));
     }
 
+    /**
+     * RF27 - Filtro pela situação dos exemplares.
+     */
     private void filtrarSituacao() {
 
         Exemplar.Situacao[] situacoes =
@@ -201,130 +295,5 @@ public class MenuRelatorios implements Menu {
         }
 
         entrada.info("Total encontrado: " + quantidade);
-    }
-
-    private boolean verificarRelatorio() {
-
-        if (relatorio == null) {
-
-            entrada.info(
-                    "O serviço de empréstimos ainda "
-                            + "não está integrado.");
-
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * RF23 - Exibe o ranking por período.
-     */
-    private void rankingTitulos() {
-
-        if (!verificarRelatorio()) {
-            return;
-        }
-
-        var inicio = entrada.lerData("Data inicial: ");
-        var fim = entrada.lerData("Data final: ");
-
-        List<ServicoRelatorio.Ranking> ranking =
-                relatorio.titulosMaisEmprestados(inicio, fim);
-
-        int posicao = 1;
-
-        for (var item : ranking) {
-
-            String nome = item.identificador();
-
-            try {
-
-                nome = catalogo.obterPorIsbn(
-                        item.identificador()).getNomeCompleto();
-
-            } catch (RegraNegocioException e) {
-
-                // Preserva o ISBN caso o título
-                // não esteja mais no catálogo.
-            }
-
-            entrada.info(posicao++ + ". " + nome
-                    + " | Empréstimos: " + item.quantidade());
-        }
-
-        if (ranking.isEmpty()) {
-            entrada.info("Nenhum empréstimo no período.");
-        }
-    }
-
-    /**
-     * RF24 - Exibe atrasos e valores de multas.
-     */
-    private void exibirAtrasosEMultas() {
-
-        if (!verificarRelatorio()) {
-            return;
-        }
-
-        entrada.info("\n===== EMPRÉSTIMOS ATRASADOS =====");
-
-        var atrasos = relatorio.emprestimosAtrasados();
-
-        for (var atraso : atrasos) {
-
-            Emprestimo e = atraso.emprestimo();
-
-            entrada.info(
-                    "Matrícula: " + e.getMatricula()
-                            + " | Exemplar: " + e.getPatrimonio()
-                            + " | Dias de atraso: " + atraso.diasAtraso()
-                            + " | Multa estimada: R$ "
-                            + atraso.multaEstimada());
-        }
-
-        if (atrasos.isEmpty()) {
-            entrada.info("Nenhum empréstimo atrasado.");
-        }
-
-        entrada.info("\n===== MULTAS REGISTRADAS =====");
-
-        var multas = relatorio.multasRegistradas();
-
-        for (Emprestimo e : multas) {
-
-            entrada.info(
-                    "Matrícula: " + e.getMatricula()
-                            + " | Multa: R$ " + e.getMulta());
-        }
-
-        if (multas.isEmpty()) {
-            entrada.info("Nenhuma multa registrada.");
-        }
-    }
-
-    /**
-     * RF25 - Exibe o ranking dos usuários.
-     */
-    private void rankingUsuarios() {
-
-        if (!verificarRelatorio()) {
-            return;
-        }
-
-        var ranking = relatorio.usuariosMaisEmprestimos();
-
-        int posicao = 1;
-
-        for (var item : ranking) {
-
-            entrada.info(posicao++
-                    + ". Matrícula: " + item.identificador()
-                    + " | Empréstimos: " + item.quantidade());
-        }
-
-        if (ranking.isEmpty()) {
-            entrada.info("Nenhum empréstimo registrado.");
-        }
     }
 }
