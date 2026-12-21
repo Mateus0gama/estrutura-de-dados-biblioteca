@@ -8,12 +8,14 @@ import biblioteca.interfaceconsole.MenuCatalogo;
 import biblioteca.interfaceconsole.MenuPrincipal;
 import biblioteca.interfaceconsole.MenuUsuarios;
 import biblioteca.interfaceconsole.MenuReservas;
+import biblioteca.interfaceconsole.MenuRelatorios;
 import biblioteca.servico.PoliticaBiblioteca;
 import biblioteca.servico.Relogio;
 import biblioteca.servico.ServicoAdministracao;
 import biblioteca.servico.ServicoCatalogo;
 import biblioteca.servico.ServicoHistorico;
 import biblioteca.servico.ServicoUsuario;
+
 
 /**
  * Ponto de entrada do Sistema de Gestão de Biblioteca Universitária.
@@ -57,8 +59,7 @@ public class Main {
         // Cada integrante registra o seu módulo aqui:
         // menu.registrar(3, new MenuEmprestimos(...));
         menu.registrar(5, new MenuReservas(entrada, servicoCatalogo, servicoUsuario, politica, relogio));
-        // menu.registrar(7, new MenuRelatorios(...));
-        menu.registrar(8, menuAdministracao);
+        menu.registrar(7, new MenuRelatorios(entrada, servicoCatalogo));        menu.registrar(8, menuAdministracao);
 
         try {
             menu.executar();
