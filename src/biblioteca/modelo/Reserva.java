@@ -89,7 +89,7 @@ public class Reserva {
     public void retirar() {
         this.situacao = Situacao.RETIRADA;
     }
-    
+
     public void cancelar() {
         this.situacao = Situacao.CANCELADA;
     }

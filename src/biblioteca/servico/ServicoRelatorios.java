@@ -121,15 +121,15 @@ public class ServicoRelatorios {
      */
     public Indicadores indicadoresAcervo() {
         Map<Exemplar.Situacao, Integer> porSituacao = new EnumMap<>(Exemplar.Situacao.class);
-        for (Exemplar.Situacao s : Exemplar.Situacao.values()) {
-            porSituacao.put(s, 0);
-        }
-        for (Titulo titulo : catalogo.listar()) {
-            for (Exemplar.Situacao s : Exemplar.Situacao.values()) {
-                porSituacao.merge(s, titulo.contar(s), Integer::sum);
-            }
-        }
-        return new Indicadores(catalogo.quantidade(), porSituacao);
+        var dados = new ServicoIndicador(catalogo).calcular();
+        porSituacao.put(Exemplar.Situacao.DISPONIVEL, dados.disponiveis());
+        porSituacao.put(Exemplar.Situacao.EMPRESTADO, dados.emprestados());
+        porSituacao.put(Exemplar.Situacao.RESERVADO, dados.reservados());
+        porSituacao.put(Exemplar.Situacao.EM_MANUTENCAO, dados.emManutencao());
+        porSituacao.put(Exemplar.Situacao.PERDIDO, dados.perdidos());
+        porSituacao.put(Exemplar.Situacao.DANIFICADO, dados.danificados());
+        porSituacao.put(Exemplar.Situacao.BAIXADO, dados.baixados());
+        return new Indicadores(dados.titulosCadastrados(), porSituacao);
     }
 
     /**
@@ -141,7 +141,7 @@ public class ServicoRelatorios {
     public record Indicadores(int titulos, Map<Exemplar.Situacao, Integer> exemplaresPorSituacao) { }
 
     private static void validarPeriodo(LocalDate inicio, LocalDate fim) {
-        if (fim.isBefore(inicio)) {
+        if (inicio == null || fim == null || fim.isBefore(inicio)) {
             throw new RegraNegocioException("A data final deve ser igual ou posterior à inicial.");
         }
     }

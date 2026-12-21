@@ -13,6 +13,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
+/**
+ * Mantém a fila FIFO por ISBN e o histórico de reservas, inclusive após a retirada.
+ * O serviço de empréstimos compartilha a política de elegibilidade e o prazo de retirada.
+ */
 public class ServicoReserva {
 
     private final ServicoCatalogo catalogo;
@@ -207,9 +211,13 @@ public class ServicoReserva {
                 atendidasVencidas.add(reserva);
             }
         }
+        // O atendimento verifica vencimentos novamente. Expire todo o lote antes
+        // de liberar o primeiro exemplar para evitar uma segunda liberação.
         for (Reserva reserva : atendidasVencidas) {
             reserva.expirar();
             removidas++;
+        }
+        for (Reserva reserva : atendidasVencidas) {
             liberarExemplarEAtenderProxima(reserva);
         }
         return removidas;
