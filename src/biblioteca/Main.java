@@ -40,8 +40,7 @@ public class Main {
         Entrada entrada = new Entrada();
         Relogio relogio = new Relogio();
 
-        // Parâmetros da política (limite, multa e prazos). Serão entregues aos
-        // serviços de empréstimo e reserva quando esses módulos forem integrados.
+        // Parâmetros da política (limite, multa e prazos) compartilhados pelos serviços.
         PoliticaBiblioteca politica = PoliticaBiblioteca.padrao();
 
         ServicoCatalogo servicoCatalogo = new ServicoCatalogo(relogio);
@@ -51,13 +50,13 @@ public class Main {
                 new ServicoAdministracao(servicoCatalogo, servicoHistorico);
 
 
-         // Um único ServicoReserva é compartilhado por reservas e empréstimos: a devolução
+        // Um único ServicoReserva é compartilhado por reservas e empréstimos: a devolução
         // precisa atender a mesma fila que o menu de reservas consulta.
         ServicoReserva servicoReserva = new ServicoReserva(servicoCatalogo, servicoUsuario, relogio);
         ServicoEmprestimo servicoEmprestimo = new ServicoEmprestimo(
                 servicoCatalogo, servicoUsuario, servicoReserva, servicoHistorico, relogio, politica);
         ServicoRelatorios servicoRelatorios = new ServicoRelatorios(
-                servicoCatalogo, servicoUsuario, servicoEmprestimo);        
+                servicoCatalogo, servicoUsuario, servicoEmprestimo);
 
         // Dados fictícios de demonstração (cada módulo carrega os seus).
         DadosCatalogo.carregar(servicoCatalogo);
