@@ -1,4 +1,4 @@
-ackage biblioteca.servico;
+package biblioteca.servico;
 
 import biblioteca.modelo.Emprestimo;
 import biblioteca.modelo.Exemplar;
