@@ -165,7 +165,7 @@ public class MenuRelatorios implements Menu {
                             + " | Matrícula: "
                             + usuario.getMatricula()
                             + " | Multa pendente: R$ "
-                            + usuario.getMultaPendente());
+                            + usuario.getMultaPendente().toPlainString().replace('.', ','));
         }
 
         if (devedores.isEmpty()) {

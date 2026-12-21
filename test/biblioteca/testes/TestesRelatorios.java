@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.List;
 import biblioteca.modelo.Disponibilidade;
 import biblioteca.modelo.Exemplar;
+import biblioteca.modelo.Reserva;
 import biblioteca.modelo.Titulo;
 import biblioteca.servico.Relogio;
 import biblioteca.servico.ServicoCatalogo;
@@ -102,7 +103,17 @@ public class TestesRelatorios {
         reservas.reservar("2024004", "978-0001");
         relogio.avancarDias(2);
         verificar(reservas.expirarTodasReservasVencidas() == 2, "Expiração simultânea incorreta.");
-        emprestimos.retirarReserva("2024003", "978-0001");
+        var retirada = emprestimos.retirarReserva("2024003", "978-0001");
+        verificar(retirada.getPatrimonio().equals("PAT-0001")
+                && reservas.obterAtendidaPara("2024004", "978-0001").orElseThrow()
+                        .getCodigoExemplar().equals("PAT-0002"), "Ordem FIFO após expiração.");
+        verificar(reservas.consultarReservasPorUsuario("2024001").get(0).getSituacao()
+                == Reserva.Situacao.EXPIRADA, "Reserva expirada ausente do histórico.");
+        verificar(reservas.consultarReservasPorUsuario("2024003").get(0).getSituacao()
+                == Reserva.Situacao.RETIRADA, "Retirada ausente do histórico.");
+        verificar(relatorios.titulosMaisEmprestados(relogio.hoje(), relogio.hoje(), 5)
+                .equals(List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 1))),
+                "RF23 deve contar apenas a retirada efetivada.");
         var dados = relatorios.indicadoresAcervo().exemplaresPorSituacao();
         verificar(dados.get(Exemplar.Situacao.EMPRESTADO) == 1
                 && dados.get(Exemplar.Situacao.RESERVADO) == 1
