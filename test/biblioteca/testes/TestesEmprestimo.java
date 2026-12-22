@@ -116,11 +116,14 @@ public class TestesEmprestimo {
     private static void devolucaoPassaExemplarAoProximoDaFilaERetiradaFunciona() {
         Sistema s = criar(1, politicaPadrao());
         s.emprestimos().emprestar("2024001", "PAT-01");
-        s.reservas().reservar("2024002", ISBN);
+        Reserva reserva = s.reservas().reservar("2024002", "978-8535902778");
+        verificar("Reserva guarda o ISBN canônico do título",
+                reserva.getIsbn().equals(ISBN));
 
         s.emprestimos().devolver("PAT-01");
-        verificar("Devolução separa o exemplar para o primeiro da fila",
-                s.catalogo().obterExemplar("PAT-01").getSituacao() == Exemplar.Situacao.RESERVADO);
+        verificar("Devolução encontra a fila mesmo quando o ISBN foi digitado com hífen",
+                reserva.getSituacao() == Reserva.Situacao.ATENDIDA
+                        && s.catalogo().obterExemplar("PAT-01").getSituacao() == Exemplar.Situacao.RESERVADO);
 
         Emprestimo retirado = s.emprestimos().retirarReserva("2024002", ISBN);
         verificar("Retirada da reserva vira empréstimo do exemplar separado",

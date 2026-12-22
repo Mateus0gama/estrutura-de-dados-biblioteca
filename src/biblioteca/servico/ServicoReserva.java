@@ -52,9 +52,9 @@ public class ServicoReserva {
             throw new RegraNegocioException("Usuário não pode realizar empréstimos no momento.");
         }
 
-        catalogo.obterPorIsbn(isbn);
-        expirarReservasVencidas(isbn);
-        var exemplarDisponivel = catalogo.buscarExemplarDisponivel(isbn);
+        String isbnCanonico = isbnCanonico(isbn);
+        expirarReservasVencidas(isbnCanonico);
+        var exemplarDisponivel = catalogo.buscarExemplarDisponivel(isbnCanonico);
         if (exemplarDisponivel.isPresent()) {
             throw new RegraNegocioException(
                     "Há exemplar disponível para este título. Realize o empréstimo direto em vez de reservar.");
@@ -62,28 +62,29 @@ public class ServicoReserva {
 
         int id = proximoId++;
         LocalDate dataReserva = relogio.hoje();
-        Reserva reserva = new Reserva(id, matricula, isbn, dataReserva);
+        Reserva reserva = new Reserva(id, matricula, isbnCanonico, dataReserva);
         reservasRegistradas.add(reserva);
 
-        Fila<Reserva> fila = filasPorIsbn.computeIfAbsent(isbn, k -> new Fila<>());
+        Fila<Reserva> fila = filasPorIsbn.computeIfAbsent(isbnCanonico, k -> new Fila<>());
         fila.enfileirar(reserva);
 
         return reserva;
     }
 
     public void atenderProximaReserva(String isbn, Exemplar exemplar) {
-        Fila<Reserva> fila = filasPorIsbn.get(isbn);
+        String isbnCanonico = isbnCanonico(isbn);
+        Fila<Reserva> fila = filasPorIsbn.get(isbnCanonico);
         if (fila == null || fila.estaVazia()) {
             return;
         }
-        if (!exemplar.getTitulo().getIsbn().equals(isbn)) {
+        if (!exemplar.getTitulo().getIsbn().equals(isbnCanonico)) {
             throw new RegraNegocioException("O exemplar informado não pertence ao título da reserva.");
         }
         if (exemplar.getSituacao() != Exemplar.Situacao.DISPONIVEL) {
             throw new RegraNegocioException("O exemplar precisa estar disponível para atender uma reserva.");
         }
 
-        expirarReservasVencidas(isbn);
+        expirarReservasVencidas(isbnCanonico);
 
         while (!fila.estaVazia()) {
             Reserva proxima = fila.desenfileirar();
@@ -95,7 +96,7 @@ public class ServicoReserva {
                 proxima.cancelar();
                 continue;
             }
-            proxima.atenderComExemplar(exemplar.getCodigoPatrimonial(),
+                proxima.atenderComExemplar(exemplar.getCodigoPatrimonial(),
                     relogio.hoje().plusDays(prazoRetiradaDias));
             exemplar.setSituacao(Exemplar.Situacao.RESERVADO);
             return;
@@ -103,13 +104,14 @@ public class ServicoReserva {
     }
 
     public boolean cancelarReserva(String isbn, String matricula) {
-        expirarReservasVencidas(isbn);
+        String isbnCanonico = isbnCanonico(isbn);
+        expirarReservasVencidas(isbnCanonico);
         for (Reserva reserva : reservasRegistradas) {
-            if (!reserva.getIsbn().equals(isbn) || !reserva.getMatricula().equals(matricula)) {
+            if (!reserva.getIsbn().equals(isbnCanonico) || !reserva.getMatricula().equals(matricula)) {
                 continue;
             }
             if (reserva.estaPendente()) {
-                Fila<Reserva> fila = filasPorIsbn.get(isbn);
+                Fila<Reserva> fila = filasPorIsbn.get(isbnCanonico);
                 if (fila != null && fila.remover(item -> item == reserva)) {
                     reserva.cancelar();
                     return true;
@@ -124,10 +126,11 @@ public class ServicoReserva {
     }
 
     public Optional<Reserva> obterAtendidaPara(String matricula, String isbn) {
-        expirarReservasVencidas(isbn);
+        String isbnCanonico = isbnCanonico(isbn);
+        expirarReservasVencidas(isbnCanonico);
         return reservasRegistradas.stream()
                 .filter(r -> r.getMatricula().equals(matricula)
-                        && r.getIsbn().equals(isbn)
+                && r.getIsbn().equals(isbnCanonico)
                         && r.getSituacao() == Reserva.Situacao.ATENDIDA)
                 .findFirst();
     }
@@ -140,8 +143,9 @@ public class ServicoReserva {
     }
 
     public boolean temReservaAtivaPara(String isbn) {
-        expirarReservasVencidas(isbn);
-        return reservasRegistradas.stream().anyMatch(r -> r.getIsbn().equals(isbn)
+        String isbnCanonico = isbnCanonico(isbn);
+        expirarReservasVencidas(isbnCanonico);
+        return reservasRegistradas.stream().anyMatch(r -> r.getIsbn().equals(isbnCanonico)
                 && (r.estaPendente() || r.getSituacao() == Reserva.Situacao.ATENDIDA));
     }
 
@@ -157,8 +161,9 @@ public class ServicoReserva {
     }
 
     public int posicaoNaFila(String isbn, String matricula) {
-        expirarReservasVencidas(isbn);
-        Fila<Reserva> fila = filasPorIsbn.get(isbn);
+        String isbnCanonico = isbnCanonico(isbn);
+        expirarReservasVencidas(isbnCanonico);
+        Fila<Reserva> fila = filasPorIsbn.get(isbnCanonico);
         if (fila == null) {
             return -1;
         }
@@ -180,12 +185,13 @@ public class ServicoReserva {
      * Reservas PENDENTES na fila não têm prazo de expiração.
      */
     public int expirarReservasVencidas(String isbn) {
+        String isbnCanonico = isbnCanonico(isbn);
         LocalDate hoje = relogio.hoje();
         int removidas = 0;
 
         List<Reserva> atendidasVencidas = new ArrayList<>();
         for (Reserva reserva : reservasRegistradas) {
-            if (reserva.getIsbn().equals(isbn)
+            if (reserva.getIsbn().equals(isbnCanonico)
                     && reserva.getSituacao() == Reserva.Situacao.ATENDIDA
                     && reserva.getDataLimite() != null
                     && hoje.isAfter(reserva.getDataLimite())) {
@@ -213,5 +219,9 @@ public class ServicoReserva {
             total += expirarReservasVencidas(isbn);
         }
         return total;
+    }
+
+    private String isbnCanonico(String isbn) {
+        return catalogo.obterPorIsbn(isbn).getIsbn();
     }
 }
