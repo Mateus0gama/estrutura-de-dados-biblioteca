@@ -46,14 +46,13 @@ public class TestesMenuCatalogo {
                 "5", "1",                                              // lista do primeiro ao último
                 "5", "3", "1", "2", "0",                               // navega: já é o primeiro; avança
                 "6", "978-0004",                                       // disponibilidade
-                "10", "PAT-0003",                                      // identifica exemplar pelo patrimônio e mostra o ISBN
-                "7",                                                   // opção reservada
-                "8", "PAT-0007", "3",                                  // exemplar em manutenção
-                "11", "978-0001", "s",                                 // tem exemplares -> erro
-                "11", "978-0007", "n",                                 // desiste da remoção
-                "11", "978-0007", "s",                                 // remove
+                "9", "PAT-0003",                                       // identifica exemplar pelo patrimônio e mostra o ISBN
+                "7", "PAT-0007", "3",                                  // exemplar em manutenção
+                "10", "978-0001", "s",                                 // tem exemplares -> erro
+                "10", "978-0007", "n",                                 // desiste da remoção
+                "10", "978-0007", "s",                                 // remove
                 "5", "2",                                              // lista do último ao primeiro
-                "12", "978-0007",                                      // restaura
+                "11", "978-0007",                                      // restaura
                 "99", "abc",                                           // opções inválidas -> erro
                 "0"
         };
@@ -94,15 +93,15 @@ public class TestesMenuCatalogo {
         verificar("Mostrou a disponibilidade", saida.contains("  Total         : 3"));
         verificar("Consulta de exemplar mostra patrimônio e ISBN associados",
             saida.contains("Patrimônio: PAT-0003 | ISBN: 978-0002"));
-        verificar("Opção reservada informa que está em desenvolvimento",
-                saida.contains("Esta opção ainda está em desenvolvimento."));
+        verificar("Menu não mostra mais a opção de filtros",
+                !saida.contains("Filtros") && saida.contains("7 - Alterar situação de exemplar"));
         verificar("Recusou remover título com exemplares", saida.contains("tem exemplares cadastrados"));
         verificar("Aceitou desistir da remoção", saida.contains("Nenhum título foi removido."));
         verificar("Depois da remoção, a listagem reversa tem 6 títulos e começa no último",
                 saida.substring(saida.indexOf("Título removido.")).contains("Total: 6 título(s).")
                         && saida.lastIndexOf("978-0006  ") < saida.lastIndexOf("978-0005  "));
         verificar("Restaurou o título", servico.quantidade() == 7);
-        verificar("Opção 8 colocou o exemplar em manutenção",
+        verificar("Opção 7 colocou o exemplar em manutenção",
                 servico.obterExemplar("PAT-0007").getSituacao() == Exemplar.Situacao.EM_MANUTENCAO);
         verificar("Cadastros, edição, manutenção, remoção e restauração ficaram no histórico",
                 historico.quantidade() == 5);

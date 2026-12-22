@@ -149,14 +149,14 @@ Siga a sequência abaixo para apresentar as principais funcionalidades do sistem
 | Requisito                                               | Onde o usuário acessa           | Classe principal                  |
 | :------------------------------------------------------ | :------------------------------ | :-------------------------------- |
 | **RF01 a RF04** (cadastros e edição)                    | Catálogo `1–3`; Usuários `1–2`  | `Biblioteca`                      |
-| **RF05, RF06** (pesquisa, navegação, filtros)     | Catálogo `4, 5, 7`              | `Biblioteca`                      |
+| **RF05, RF06** (pesquisa, navegação, filtros)     | Catálogo `4, 5`                 | `Biblioteca`                      |
 | **RF07** (disponibilidade)                              | Catálogo `6`                    | `Biblioteca.disponibilidade`      |
 | **RF08, RF09** (empréstimo e bloqueios)                 | Empréstimos `1`                 | `Biblioteca.emprestar`            |
 | **RF10, RF11** (devolução e multa simulada)             | Devoluções `1`                  | `Biblioteca.devolver`             |
 | **RF12** (renovação)                                    | Empréstimos `2`                 | `Biblioteca.renovar`              |
 | **RF13 a RF17** (reservas e fila)                       | Reservas `1–4`; Empréstimos `3` | `Biblioteca`, `Fila`              |
 | **RF18** (empréstimos ativos, atrasados e histórico)    | Empréstimos `4`                 | `Biblioteca.emprestimosDoUsuario` |
-| **RF19, RF20** (perdido, danificado, manutenção, baixa) | Catálogo `8–10`                 | `Biblioteca`                      |
+| **RF19, RF20** (perdido, danificado, manutenção, baixa) | Catálogo `7–9`                  | `Biblioteca`                      |
 | **RF21, RF22** (histórico e desfazer)                   | Administração `1–2`             | `Pilha`, `Biblioteca`             |
 | **RF23 a RF26** (relatórios e indicadores)              | Relatórios `1–4`                | `ServicoRelatorios`, `ServicoIndicador` |
 | **RF27** (filtros) | Relatórios `5–8` | `ServicoFiltro` |
