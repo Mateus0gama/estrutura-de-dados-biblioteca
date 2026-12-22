@@ -51,7 +51,7 @@ public class Main {
 
         // Um único ServicoReserva é compartilhado por reservas e empréstimos: a devolução
         // precisa atender a mesma fila que o menu de reservas consulta.
-        ServicoReserva servicoReserva = new ServicoReserva(servicoCatalogo, servicoUsuario, relogio);
+        ServicoReserva servicoReserva = new ServicoReserva( servicoCatalogo, servicoUsuario, relogio, servicoHistorico);
         ServicoEmprestimo servicoEmprestimo = new ServicoEmprestimo(
                 servicoCatalogo, servicoUsuario, servicoReserva, servicoHistorico, relogio, politica);
         ServicoRelatorios servicoRelatorios = new ServicoRelatorios(

@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
+import biblioteca.modelo.TipoOperacao;
 
 /**
  * Mantém a fila FIFO por ISBN e o histórico de reservas, inclusive após a retirada.
@@ -22,22 +23,68 @@ public class ServicoReserva {
     private final ServicoCatalogo catalogo;
     private final ServicoUsuario servicoUsuario;
     private final Relogio relogio;
+    private final ServicoHistorico historico;
     private final Map<String, Fila<Reserva>> filasPorIsbn;
     private final List<Reserva> reservasRegistradas;
     private Predicate<Usuario> regraElegibilidade;
     private int prazoRetiradaDias = 2;
     private int proximoId = 1;
 
-    public ServicoReserva(ServicoCatalogo catalogo, ServicoUsuario servicoUsuario, Relogio relogio) {
-        this.catalogo = catalogo;
-        this.servicoUsuario = servicoUsuario;
-        this.relogio = relogio;
-        this.filasPorIsbn = new LinkedHashMap<>();
-        this.reservasRegistradas = new ArrayList<>();
-        this.regraElegibilidade = Usuario::podeEmprestar;
+
+
+public ServicoReserva(ServicoCatalogo catalogo,
+                      ServicoUsuario servicoUsuario,
+                      Relogio relogio) {
+
+    this(catalogo, servicoUsuario, relogio,
+         new ServicoHistorico(relogio));
+}
+
+public ServicoReserva(ServicoCatalogo catalogo,
+                      ServicoUsuario servicoUsuario,
+                      Relogio relogio,
+                      ServicoHistorico historico) {
+
+    this.catalogo = catalogo;
+    this.servicoUsuario = servicoUsuario;
+    this.relogio = relogio;
+    this.historico = Objects.requireNonNull(historico);
+
+    this.filasPorIsbn = new LinkedHashMap<>();
+    this.reservasRegistradas = new ArrayList<>();
+    this.regraElegibilidade = Usuario::podeEmprestar;
+}
+
+
+private void registrarHistorico(
+        TipoOperacao tipo,
+        Reserva reserva,
+        String descricao) {
+
+    String chave;
+
+    if (tipo == TipoOperacao.RESERVA
+            || reserva.getCodigoExemplar() == null) {
+
+        chave = ServicoAdministracao.chaveTitulo(
+                reserva.getIsbn());
+
+    } else {
+        chave = ServicoAdministracao.chaveExemplar(
+                reserva.getCodigoExemplar());
     }
 
-    /** Configura a validação de empréstimo e o prazo usado quando uma reserva é atendida. */
+    historico.registrar(
+        tipo,
+        chave,
+        descricao + " | Reserva #" + reserva.getId()
+            + " | ISBN: " + reserva.getIsbn()
+            + " | Usuário: " + reserva.getMatricula()
+    );
+}
+
+    
+  /** Configura a validação de empréstimo e o prazo usado quando uma reserva é atendida. */
     public void configurarRegras(Predicate<Usuario> regraElegibilidade, int prazoRetiradaDias) {
         if (prazoRetiradaDias <= 0) {
             throw new IllegalArgumentException("O prazo de retirada deve ser maior que zero.");
@@ -64,6 +111,7 @@ public class ServicoReserva {
         LocalDate dataReserva = relogio.hoje();
         Reserva reserva = new Reserva(id, matricula, isbnCanonico, dataReserva);
         reservasRegistradas.add(reserva);
+        registrarHistorico(TipoOperacao.RESERVA, reserva, "Reserva cadastrada");
 
         Fila<Reserva> fila = filasPorIsbn.computeIfAbsent(isbnCanonico, k -> new Fila<>());
         fila.enfileirar(reserva);
@@ -94,11 +142,14 @@ public class ServicoReserva {
             var usuario = servicoUsuario.obterPorMatricula(proxima.getMatricula());
             if (!regraElegibilidade.test(usuario)) {
                 proxima.cancelar();
+                registrarHistorico( TipoOperacao.CANCELAMENTO_RESERVA, proxima, "Reserva cancelada por usuário inelegível");
                 continue;
+                
             }
                 proxima.atenderComExemplar(exemplar.getCodigoPatrimonial(),
                     relogio.hoje().plusDays(prazoRetiradaDias));
             exemplar.setSituacao(Exemplar.Situacao.RESERVADO);
+            registrarHistorico( TipoOperacao.ATENDIMENTO_RESERVA, proxima, "Reserva atendida");
             return;
         }
     }
@@ -114,10 +165,12 @@ public class ServicoReserva {
                 Fila<Reserva> fila = filasPorIsbn.get(isbnCanonico);
                 if (fila != null && fila.remover(item -> item == reserva)) {
                     reserva.cancelar();
+                    registrarHistorico( TipoOperacao.CANCELAMENTO_RESERVA, reserva, "Reserva pendente cancelada");
                     return true;
                 }
             } else if (reserva.getSituacao() == Reserva.Situacao.ATENDIDA) {
                 reserva.cancelar();
+                registrarHistorico(TipoOperacao.CANCELAMENTO_RESERVA, reserva, "Reserva atendida cancelada");
                 liberarExemplarEAtenderProxima(reserva);
                 return true;
             }
@@ -205,6 +258,7 @@ public class ServicoReserva {
         // ou liberação duplicada.
         for (Reserva reserva : atendidasVencidas) {
             reserva.expirar();
+             registrarHistorico( TipoOperacao.EXPIRACAO_RESERVA, reserva, "Reserva atendida expirada" );
             removidas++;
         }
         for (Reserva reserva : atendidasVencidas) {
