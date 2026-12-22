@@ -113,6 +113,7 @@ public class MenuAdministracao implements Menu {
 
     public void consultarExemplar() {
         String codigo = entrada.lerTextoObrigatorio("Código patrimonial:");
+        entrada.info(administracao.identificarExemplar(codigo).toString());
         entrada.info(administracao.consultarExemplar(codigo).toString());
     }
 }

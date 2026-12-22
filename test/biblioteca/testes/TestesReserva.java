@@ -32,7 +32,7 @@ public class TestesReserva {
         filaInserirNaPosicao();
         usuarioBloqueadoNaoPodeReservar();
         usuarioInativoNaoPodeReservar();
-        reservaImediataComExemplarDisponivel();
+        reservaBloqueadaComExemplarDisponivel();
         cancelamentoNoMeioEAtendimentoDaFila();
         expiracaoDeReservasVencidas();
         consultaDeReservasPorUsuario();
@@ -122,22 +122,20 @@ public class TestesReserva {
                 "não pode realizar empréstimos");
     }
 
-    private static void reservaImediataComExemplarDisponivel() {
+    private static void reservaBloqueadaComExemplarDisponivel() {
         Relogio relogio = new Relogio(LocalDate.of(2026, 12, 20));
         ServicoCatalogo catalogo = criarCatalogoComTitulo(relogio, "9788535902778", 1);
         ServicoUsuario usuarios = new ServicoUsuario();
         usuarios.cadastrar("2024001", "Maria", "SI", "maria@teste.com");
 
         ServicoReserva servico = new ServicoReserva(catalogo, usuarios, relogio);
-        Reserva reserva = servico.reservar("2024001", "9788535902778");
+        esperarErro("Reserva é bloqueada quando há exemplar disponível",
+                () -> servico.reservar("2024001", "9788535902778"),
+                "exemplar disponível");
 
         Exemplar exemplar = catalogo.obterExemplar("PAT-01");
-        verificar("Reserva com exemplar disponível já nasce ATENDIDA",
-                reserva.getSituacao() == Reserva.Situacao.ATENDIDA);
-        verificar("Prazo limite é de 2 dias após a reserva",
-                reserva.getDataLimite().equals(LocalDate.of(2026, 12, 22)));
-        verificar("Exemplar passa para RESERVADO",
-                exemplar.getSituacao() == Exemplar.Situacao.RESERVADO);
+        verificar("Exemplar permanece DISPONIVEL para empréstimo direto",
+                exemplar.getSituacao() == Exemplar.Situacao.DISPONIVEL);
     }
 
     private static void cancelamentoNoMeioEAtendimentoDaFila() {
@@ -149,32 +147,37 @@ public class TestesReserva {
         usuarios.cadastrar("2024003", "Caio", "SI", "caio@teste.com");
         usuarios.cadastrar("2024004", "Dani", "SI", "dani@teste.com");
 
-        ServicoReserva servico = new ServicoReserva(catalogo, usuarios, relogio);
-        servico.reservar("2024001", "9788535902778");
+        // Com RF13 estrito, não há exemplar disponível para entrar na fila de reservas
+        Exemplar exemplar = catalogo.obterExemplar("PAT-01");
+        exemplar.setSituacao(Exemplar.Situacao.EMPRESTADO);
 
+        ServicoReserva servico = new ServicoReserva(catalogo, usuarios, relogio);
+        Reserva r1 = servico.reservar("2024001", "9788535902778");
         Reserva r2 = servico.reservar("2024002", "9788535902778");
         Reserva r3 = servico.reservar("2024003", "9788535902778");
         Reserva r4 = servico.reservar("2024004", "9788535902778");
 
-        verificar("Posições antes do cancelamento: Bia=1, Caio=2, Dani=3",
-                servico.posicaoNaFila("9788535902778", "2024002") == 1
-                        && servico.posicaoNaFila("9788535902778", "2024003") == 2
-                        && servico.posicaoNaFila("9788535902778", "2024004") == 3);
+        verificar("Posições antes do cancelamento: Ana=1, Bia=2, Caio=3, Dani=4",
+                servico.posicaoNaFila("9788535902778", "2024001") == 1
+                        && servico.posicaoNaFila("9788535902778", "2024002") == 2
+                        && servico.posicaoNaFila("9788535902778", "2024003") == 3
+                        && servico.posicaoNaFila("9788535902778", "2024004") == 4);
 
         boolean cancelou = servico.cancelarReserva("9788535902778", "2024003");
         verificar("Cancelar reserva no meio da fila retorna true e marca CANCELADA",
                 cancelou && r3.getSituacao() == Reserva.Situacao.CANCELADA);
-        verificar("Dani avança para posição 2 mantendo ordem",
-                servico.posicaoNaFila("9788535902778", "2024002") == 1
+        verificar("Dani avança para posição 3 mantendo ordem",
+                servico.posicaoNaFila("9788535902778", "2024001") == 1
+                        && servico.posicaoNaFila("9788535902778", "2024002") == 2
                         && servico.posicaoNaFila("9788535902778", "2024003") == -1
-                        && servico.posicaoNaFila("9788535902778", "2024004") == 2);
+                        && servico.posicaoNaFila("9788535902778", "2024004") == 3);
 
-        Exemplar exemplar = catalogo.obterExemplar("PAT-01");
         exemplar.setSituacao(Exemplar.Situacao.DISPONIVEL);
         servico.atenderProximaReserva("9788535902778", exemplar);
 
-        verificar("Próxima atendida é Bia (r2) e exemplar volta para RESERVADO",
-                r2.getSituacao() == Reserva.Situacao.ATENDIDA
+        verificar("Próxima atendida é Ana (r1) e exemplar volta para RESERVADO",
+                r1.getSituacao() == Reserva.Situacao.ATENDIDA
+                        && r2.estaPendente()
                         && r4.estaPendente()
                         && exemplar.getSituacao() == Exemplar.Situacao.RESERVADO);
     }
@@ -187,14 +190,37 @@ public class TestesReserva {
 
         ServicoReserva servico = new ServicoReserva(catalogo, usuarios, relogio);
         Reserva r1 = servico.reservar("2024001", "9788535902778");
+        verificar("Reserva PENDENTE ainda não tem prazo de retirada",
+            r1.getDataLimite() == null && r1.toString().contains("sem prazo de retirada"));
 
+        // PENDENTE na fila (sem exemplar separado) não deve expirar
         relogio.definirHoje(LocalDate.of(2026, 12, 23));
-        int expiradas = servico.expirarReservasVencidas("9788535902778");
+        int expiradasPendente = servico.expirarReservasVencidas("9788535902778");
+        verificar("Reserva PENDENTE não expira antes de ser atendida",
+                expiradasPendente == 0
+                        && r1.estaPendente()
+                        && servico.posicaoNaFila("9788535902778", "2024001") == 1);
 
-        verificar("Reserva vencida é expirada e removida da fila",
-                expiradas == 1
+        // ATENDIDA (com exemplar separado) deve expirar após o prazo de retirada
+        Exemplar exemplar = catalogo.cadastrarExemplar("9788535902778", "PAT-01", EstadoConservacao.BOM);
+        servico.atenderProximaReserva("9788535902778", exemplar);
+        verificar("Prazo de retirada começa quando a reserva é atendida",
+            r1.getSituacao() == Reserva.Situacao.ATENDIDA
+                && r1.getDataLimite().equals(LocalDate.of(2026, 12, 25)));
+
+        relogio.avancarDias(2);
+        int aindaNoPrazo = servico.expirarReservasVencidas("9788535902778");
+        verificar("Reserva ATENDIDA continua válida até o último dia do prazo",
+            aindaNoPrazo == 0
+                && r1.getSituacao() == Reserva.Situacao.ATENDIDA
+                && exemplar.getSituacao() == Exemplar.Situacao.RESERVADO);
+
+        relogio.avancarDias(1);
+        int expiradasAtendida = servico.expirarReservasVencidas("9788535902778");
+        verificar("Reserva ATENDIDA vencida expira e libera o exemplar",
+                expiradasAtendida == 1
                         && r1.getSituacao() == Reserva.Situacao.EXPIRADA
-                        && servico.posicaoNaFila("9788535902778", "2024001") == -1);
+                        && exemplar.getSituacao() == Exemplar.Situacao.DISPONIVEL);
     }
 
     private static void consultaDeReservasPorUsuario() {

@@ -10,6 +10,7 @@ import biblioteca.servico.ServicoReserva;
 import biblioteca.servico.ServicoUsuario;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Submenu do módulo de reservas (RF13–RF17).
@@ -17,7 +18,7 @@ import java.util.List;
 public class MenuReservas implements Menu {
 
     private static final int OPCAO_VOLTAR = 0;
-    private static final int OPCAO_MAXIMA = 6;
+    private static final int OPCAO_MAXIMA = 7;
 
     private final Entrada entrada;
     private final ServicoReserva servicoReserva;
@@ -71,6 +72,7 @@ public class MenuReservas implements Menu {
         entrada.info("4 - Cancelar reserva (RF16)");
         entrada.info("5 - Consultar reservas de um usuário (RF17)");
         entrada.info("6 - Consultar posição na fila (RF17)");
+        entrada.info("7 - Confirmar retirada de reserva atendida");
         entrada.info("0 - Voltar");
     }
 
@@ -82,6 +84,7 @@ public class MenuReservas implements Menu {
             case 4 -> cancelarReserva();
             case 5 -> consultarReservasUsuario();
             case 6 -> consultarPosicaoFila();
+            case 7 -> confirmarRetiradaReserva();
             default -> { /* 0: voltar */ }
         }
     }
@@ -150,5 +153,20 @@ public class MenuReservas implements Menu {
         } else {
             entrada.info("Posição na fila: " + posicao);
         }
+    }
+
+    private void confirmarRetiradaReserva() {
+        entrada.info("--- Confirmar retirada de reserva atendida ---");
+        String matricula = entrada.lerTextoObrigatorio("Matrícula do usuário:");
+        String isbn = entrada.lerTextoObrigatorio("ISBN/código do título:");
+
+        Optional<Reserva> reserva = servicoReserva.obterAtendidaPara(matricula, isbn);
+        if (reserva.isEmpty()) {
+            entrada.info("Nenhuma reserva ATENDIDA encontrada para este usuário e título.");
+            return;
+        }
+
+        servicoReserva.concluirRetirada(reserva.get());
+        entrada.info("Retirada confirmada: " + reserva.get());
     }
 }

@@ -30,12 +30,11 @@ public class Reserva {
     private Situacao situacao;
     private String codigoExemplar;
 
-    public Reserva(int id, String matricula, String isbn, LocalDate dataReserva, LocalDate dataLimite) {
+    public Reserva(int id, String matricula, String isbn, LocalDate dataReserva) {
         this.id = id;
         this.matricula = matricula;
         this.isbn = isbn;
         this.dataReserva = dataReserva;
-        this.dataLimite = dataLimite;
         this.situacao = Situacao.PENDENTE;
     }
 
@@ -63,10 +62,6 @@ public class Reserva {
         return situacao;
     }
 
-    public void atender() {
-        this.situacao = Situacao.ATENDIDA;
-    }
-
     /**
      * Marca a reserva como atendida com um exemplar separado para ela. O prazo de retirada
      * passa a contar a partir do atendimento, e não da data em que a reserva foi feita.
@@ -75,6 +70,12 @@ public class Reserva {
      * @param novoLimite último dia para retirar o exemplar
      */
     public void atenderComExemplar(String codigoExemplar, LocalDate novoLimite) {
+        if (situacao != Situacao.PENDENTE) {
+            throw new IllegalStateException("Somente uma reserva PENDENTE pode ser atendida.");
+        }
+        if (codigoExemplar == null || codigoExemplar.isBlank() || novoLimite == null) {
+            throw new IllegalArgumentException("Informe o exemplar e o prazo de retirada.");
+        }
         this.codigoExemplar = codigoExemplar;
         this.dataLimite = novoLimite;
         this.situacao = Situacao.ATENDIDA;
@@ -87,14 +88,23 @@ public class Reserva {
 
     /** Marca a reserva como retirada: o exemplar virou empréstimo. */
     public void retirar() {
+        if (situacao != Situacao.ATENDIDA) {
+            throw new IllegalStateException("Somente uma reserva ATENDIDA pode ser retirada.");
+        }
         this.situacao = Situacao.RETIRADA;
     }
 
     public void cancelar() {
+        if (situacao != Situacao.PENDENTE && situacao != Situacao.ATENDIDA) {
+            throw new IllegalStateException("Somente uma reserva ativa pode ser cancelada.");
+        }
         this.situacao = Situacao.CANCELADA;
     }
 
     public void expirar() {
+        if (situacao != Situacao.ATENDIDA || dataLimite == null) {
+            throw new IllegalStateException("Somente uma reserva ATENDIDA com prazo pode expirar.");
+        }
         this.situacao = Situacao.EXPIRADA;
     }
 
@@ -104,7 +114,15 @@ public class Reserva {
 
     @Override
     public String toString() {
+        String prazo;
+        if (situacao == Situacao.PENDENTE) {
+            prazo = " | Na fila, sem prazo de retirada";
+        } else if (dataLimite != null) {
+            prazo = " | Limite: " + dataLimite;
+        } else {
+            prazo = "";
+        }
         return "ID: " + id + " | Aluno: " + matricula + " | ISBN: " + isbn
-                + " | Limite: " + dataLimite + " | " + situacao.getDescricao();
+            + prazo + " | " + situacao.getDescricao();
     }
 }

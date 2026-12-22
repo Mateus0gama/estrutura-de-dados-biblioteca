@@ -6,6 +6,7 @@ import biblioteca.modelo.DadosBibliograficos;
 import biblioteca.modelo.EstadoConservacao;
 import biblioteca.modelo.Exemplar;
 import biblioteca.modelo.Exemplar.Situacao;
+import biblioteca.modelo.IdentificacaoExemplar;
 import biblioteca.modelo.Operacao;
 import biblioteca.modelo.TipoOperacao;
 import biblioteca.servico.RegraNegocioException;
@@ -30,6 +31,7 @@ public class TestesAdministracao {
 
     public static void main(String[] args) {
         pilha();
+        identificacaoExemplar();
         marcacoes();
         retornoAoAcervo();
         baixa();
@@ -66,6 +68,14 @@ public class TestesAdministracao {
                 ordem.toString().equals("30 20 10 ") && p.tamanho() == 3);
         verificar("Desempilhar segue LIFO",
                 p.desempilhar() == 30 && p.desempilhar() == 20 && p.desempilhar() == 10 && p.estaVazia());
+    }
+
+    private static void identificacaoExemplar() {
+        novoAmbiente();
+        IdentificacaoExemplar identificacao = adm.identificarExemplar("pat0003");
+        verificar("Identificação associa patrimônio do exemplar e ISBN do título",
+                identificacao.codigoPatrimonial().equals("PAT-0003")
+                        && identificacao.isbn().equals("978-0002"));
     }
 
     private static void marcacoes() {

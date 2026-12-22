@@ -46,6 +46,7 @@ public class TestesMenuCatalogo {
                 "5", "1",                                              // lista do primeiro ao último
                 "5", "3", "1", "2", "0",                               // navega: já é o primeiro; avança
                 "6", "978-0004",                                       // disponibilidade
+                "10", "PAT-0003",                                      // identifica exemplar pelo patrimônio e mostra o ISBN
                 "7",                                                   // opção reservada
                 "8", "PAT-0007", "3",                                  // exemplar em manutenção
                 "11", "978-0001", "s",                                 // tem exemplares -> erro
@@ -91,6 +92,8 @@ public class TestesMenuCatalogo {
         verificar("Pesquisa encontrou um título", saida.contains("Total: 1 título(s)."));
         verificar("Navegação avisou que já era o primeiro", saida.contains("Este já é o primeiro título."));
         verificar("Mostrou a disponibilidade", saida.contains("  Total         : 3"));
+        verificar("Consulta de exemplar mostra patrimônio e ISBN associados",
+            saida.contains("Patrimônio: PAT-0003 | ISBN: 978-0002"));
         verificar("Opção reservada informa que está em desenvolvimento",
                 saida.contains("Esta opção ainda está em desenvolvimento."));
         verificar("Recusou remover título com exemplares", saida.contains("tem exemplares cadastrados"));

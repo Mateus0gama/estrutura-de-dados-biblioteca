@@ -4,6 +4,7 @@ import biblioteca.modelo.DadosBibliograficos;
 import biblioteca.modelo.EstadoConservacao;
 import biblioteca.modelo.Exemplar;
 import biblioteca.modelo.Exemplar.Situacao;
+import biblioteca.modelo.IdentificacaoExemplar;
 import biblioteca.modelo.TipoOperacao;
 import biblioteca.modelo.Titulo;
 
@@ -24,6 +25,11 @@ public class ServicoAdministracao {
 
     public Exemplar consultarExemplar(String codigo) {
         return catalogo.obterExemplar(codigo);
+    }
+
+    /** Retorna o patrimônio do exemplar junto ao ISBN de seu título. */
+    public IdentificacaoExemplar identificarExemplar(String codigo) {
+        return IdentificacaoExemplar.de(catalogo.obterExemplar(codigo));
     }
 
     public void registrarPerda(String codigo) {

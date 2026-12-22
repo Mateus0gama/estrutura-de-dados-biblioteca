@@ -55,25 +55,18 @@ public class ServicoReserva {
         catalogo.obterPorIsbn(isbn);
         expirarReservasVencidas(isbn);
         var exemplarDisponivel = catalogo.buscarExemplarDisponivel(isbn);
+        if (exemplarDisponivel.isPresent()) {
+            throw new RegraNegocioException(
+                    "Há exemplar disponível para este título. Realize o empréstimo direto em vez de reservar.");
+        }
 
         int id = proximoId++;
         LocalDate dataReserva = relogio.hoje();
-        LocalDate dataLimite = dataReserva.plusDays(prazoRetiradaDias);
-
-        Reserva reserva = new Reserva(id, matricula, isbn, dataReserva, dataLimite);
+        Reserva reserva = new Reserva(id, matricula, isbn, dataReserva);
         reservasRegistradas.add(reserva);
 
         Fila<Reserva> fila = filasPorIsbn.computeIfAbsent(isbn, k -> new Fila<>());
-        if (fila.estaVazia() && exemplarDisponivel.isPresent()) {
-            Exemplar exemplar = exemplarDisponivel.get();
-            exemplar.setSituacao(Exemplar.Situacao.RESERVADO);
-            reserva.atenderComExemplar(exemplar.getCodigoPatrimonial(), relogio.hoje().plusDays(prazoRetiradaDias));
-        } else {
-            fila.enfileirar(reserva);
-            if (exemplarDisponivel.isPresent()) {
-                atenderProximaReserva(isbn, exemplarDisponivel.get());
-            }
-        }
+        fila.enfileirar(reserva);
 
         return reserva;
     }
@@ -182,37 +175,28 @@ public class ServicoReserva {
         return resultado;
     }
 
+    /**
+     * Expira somente reservas ATENDIDAS cujo prazo de retirada terminou.
+     * Reservas PENDENTES na fila não têm prazo de expiração.
+     */
     public int expirarReservasVencidas(String isbn) {
-        Fila<Reserva> fila = filasPorIsbn.get(isbn);
         LocalDate hoje = relogio.hoje();
-        List<Reserva> vencidas = new ArrayList<>();
-        if (fila != null) {
-            for (Reserva r : fila) {
-                if (r.estaPendente() && hoje.isAfter(r.getDataLimite())) {
-                    vencidas.add(r);
-                }
-            }
-        }
-
         int removidas = 0;
-        for (Reserva r : vencidas) {
-            r.expirar();
-            if (fila != null) {
-                fila.remover(item -> item == r);
-            }
-            removidas++;
-        }
 
         List<Reserva> atendidasVencidas = new ArrayList<>();
         for (Reserva reserva : reservasRegistradas) {
             if (reserva.getIsbn().equals(isbn)
                     && reserva.getSituacao() == Reserva.Situacao.ATENDIDA
+                    && reserva.getDataLimite() != null
                     && hoje.isAfter(reserva.getDataLimite())) {
                 atendidasVencidas.add(reserva);
             }
         }
         // O atendimento verifica vencimentos novamente. Expire todo o lote antes
         // de liberar o primeiro exemplar para evitar uma segunda liberação.
+        //Na prática, se várias reservas vencem no mesmo dia, primeiro marcamos todas como expiradas
+        // e só depois liberamos os exemplares para chamar o próximo, evitando efeito dominó
+        // ou liberação duplicada.
         for (Reserva reserva : atendidasVencidas) {
             reserva.expirar();
             removidas++;
