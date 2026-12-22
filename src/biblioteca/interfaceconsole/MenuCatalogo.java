@@ -18,14 +18,14 @@ import java.util.List;
  * Submenu do catálogo (RF01, RF02, RF04, RF05, RF06 e RF07).
  *
  * <p>Só cuida da <b>interação</b>: as regras ficam no {@link ServicoCatalogo}. A numeração segue
- * o mapeamento do README. A opção 7 está reservada para os filtros (RF27).</p>
+ * o mapeamento do README. Os filtros (RF27) ficam no menu de relatórios.</p>
  */
 public class MenuCatalogo implements Menu {
 
     /** Opção que encerra o submenu. */
     private static final int OPCAO_VOLTAR = 0;
     /** Maior número de opção aceito. */
-    private static final int OPCAO_MAXIMA = 12;
+    private static final int OPCAO_MAXIMA = 11;
 
     /** Leitura e escrita no console. */
     private final Entrada entrada;
@@ -40,7 +40,7 @@ public class MenuCatalogo implements Menu {
      * @param entrada           leitura e escrita no console
      * @param servico           serviço que guarda e valida o catálogo
      * @param administracao     registra no histórico as alterações do catálogo
-     * @param menuAdministracao usado nas opções 8 a 10
+     * @param menuAdministracao usado nas opções 7 a 9
      */
     public MenuCatalogo(Entrada entrada, ServicoCatalogo servico,
                         ServicoAdministracao administracao, MenuAdministracao menuAdministracao) {
@@ -78,12 +78,11 @@ public class MenuCatalogo implements Menu {
         entrada.info("4 - Pesquisar títulos");
         entrada.info("5 - Listar e navegar");
         entrada.info("6 - Consultar disponibilidade");
-        entrada.info("7 - Filtros (em desenvolvimento)");
-        entrada.info("8 - Alterar situação de exemplar");
-        entrada.info("9 - Registrar baixa de exemplar");
-        entrada.info("10 - Consultar exemplar");
-        entrada.info("11 - Remover título");
-        entrada.info("12 - Restaurar título removido");
+        entrada.info("7 - Alterar situação de exemplar");
+        entrada.info("8 - Registrar baixa de exemplar");
+        entrada.info("9 - Consultar exemplar");
+        entrada.info("10 - Remover título");
+        entrada.info("11 - Restaurar título removido");
         entrada.info("0 - Voltar");
     }
 
@@ -95,12 +94,11 @@ public class MenuCatalogo implements Menu {
             case 4 -> pesquisar();
             case 5 -> listarOuNavegar();
             case 6 -> consultarDisponibilidade();
-            case 7 -> entrada.info("Esta opção ainda está em desenvolvimento.");
-            case 8 -> menuAdministracao.alterarSituacaoExemplar();
-            case 9 -> menuAdministracao.baixarExemplar();
-            case 10 -> menuAdministracao.consultarExemplar();
-            case 11 -> removerTitulo();
-            case 12 -> restaurarTitulo();
+            case 7 -> menuAdministracao.alterarSituacaoExemplar();
+            case 8 -> menuAdministracao.baixarExemplar();
+            case 9 -> menuAdministracao.consultarExemplar();
+            case 10 -> removerTitulo();
+            case 11 -> restaurarTitulo();
             default -> { /* 0: apenas volta */ }
         }
     }
@@ -234,7 +232,7 @@ public class MenuCatalogo implements Menu {
         Titulo titulo = lerTitulo();
         if (entrada.confirmar("Remover \"" + titulo.getNomeCompleto() + "\"?")) {
             administracao.removerTitulo(titulo.getIsbn());
-            entrada.info("Título removido. Ele pode ser restaurado na opção 12.");
+            entrada.info("Título removido. Ele pode ser restaurado na opção 11.");
         } else {
             entrada.info("Nenhum título foi removido.");
         }
