@@ -169,8 +169,8 @@ public class TestesEmprestimo {
         Emprestimo renovado = s.emprestimos().renovar("2024001", "PAT-01");
         verificar("Primeira renovação soma 7 dias ao prazo",
                 renovado.getDataPrevista().equals(HOJE.plusDays(21)) && renovado.getRenovacoes() == 1);
-        verificarErro("Segunda renovação é recusada pelo limite",
-                () -> s.emprestimos().renovar("2024001", "PAT-01"), "Limite de 1");
+        verificarErro("Segunda renovação é recusada pelo limite de 1",
+                () -> s.emprestimos().renovar("2024001", "PAT01"), "Limite de 1");
 
         Sistema t = criar(1, politicaPadrao());
         t.emprestimos().emprestar("2024001", "PAT-01");

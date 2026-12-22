@@ -71,7 +71,9 @@ public class MenuEmprestimos implements Menu {
         String codigo = entrada.lerTextoObrigatorio("Código patrimonial do exemplar:");
 
         Emprestimo e = servico.renovar(matricula, codigo);
-        entrada.info("Renovação registrada. Nova data prevista: " + Entrada.FORMATO_DATA.format(e.getDataPrevista()) + ".");
+        entrada.info("Renovação registrada (" + e.getRenovacoes() + "/"
+            + ServicoEmprestimo.MAX_RENOVACOES + "). Nova data prevista: "
+            + Entrada.FORMATO_DATA.format(e.getDataPrevista()) + ".");
     }
 
     private void retirarReserva() {

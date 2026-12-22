@@ -18,23 +18,20 @@ import java.util.Optional;
 
 /**
  * Serviço de empréstimos (RF08 a RF12, RF18 e a parte de multas de RF11).
- *
- * <p><b>Regras de elegibilidade</b> (valem para emprestar, renovar e retirar reserva):</p>
- * <ul>
- *   <li>o usuário precisa estar ativo e sem bloqueio manual;</li>
- *   <li>não pode ter multa pendente;</li>
- *   <li>não pode ter empréstimo em atraso;</li>
- *   <li>não pode ter atingido o limite de empréstimos simultâneos da política.</li>
- * </ul>
+    * <p>Regras de elegibilidade para empréstimo:</p>
+    o usuário precisa estar ativo e sem bloqueio manual;
+    não pode ter multa pendente;
+    não pode ter empréstimo em atraso;
+    não pode ter atingido o limite de empréstimos simultâneos da política.
  * <p>As três primeiras regras também são aplicadas às reservas, pois este serviço as
  * registra no {@link ServicoReserva} na criação.</p>
- *
- * <p><b>Estrutura:</b> os empréstimos são guardados em uma {@link ListaDuplamenteEncadeada}, em ordem
- * de criação. Um empréstimo nunca é removido, nem depois da devolução, para preservar o histórico.</p>
+ 
+   Estrutura: os empréstimos são guardados em uma {ListaDuplamenteEncadeada}, em ordem
+ * de criação. Um empréstimo nunca é removido, nem depois da devolução, para preservar o histórico
  */
 public class ServicoEmprestimo {
 
-    /** Quantas vezes um mesmo empréstimo pode ser renovado. */
+    /** Máximo de uma renovação permitida por empréstimo. */
     public static final int MAX_RENOVACOES = 1;
 
     private final ServicoCatalogo catalogo;
@@ -146,7 +143,7 @@ public class ServicoEmprestimo {
             throw new RegraNegocioException("Empréstimo em atraso não pode ser renovado. Devolva e quite a multa.");
         }
         if (emprestimo.getRenovacoes() >= MAX_RENOVACOES) {
-            throw new RegraNegocioException("Limite de " + MAX_RENOVACOES + " renovação(ões) atingido.");
+            throw new RegraNegocioException("Limite de " + MAX_RENOVACOES + " renovações atingido.");
         }
         if (reservas.temReservaAtivaPara(emprestimo.getIsbn())) {
             throw new RegraNegocioException("Renovação negada: há reserva pendente para o título "
@@ -155,8 +152,8 @@ public class ServicoEmprestimo {
 
         emprestimo.setDataPrevista(emprestimo.getDataPrevista().plusDays(politica.diasRenovacao()));
         emprestimo.registrarRenovacao();
-        historico.registrar(TipoOperacao.RENOVACAO, ServicoAdministracao.chaveExemplar(codigoPatrimonial),
-                "Renovação do exemplar " + codigoPatrimonial + " para " + matricula
+        historico.registrar(TipoOperacao.RENOVACAO, ServicoAdministracao.chaveExemplar(emprestimo.getPatrimonio()),
+            "Renovação do exemplar " + emprestimo.getPatrimonio() + " para " + matricula
                         + ". Nova data prevista: " + emprestimo.getDataPrevista());
         return emprestimo;
     }
@@ -196,13 +193,14 @@ public class ServicoEmprestimo {
         String complemento = diasAtraso > 0
                 ? " com " + diasAtraso + " dia(s) de atraso; multa " + moeda(multa)
                 : " no prazo";
-        historico.registrar(TipoOperacao.DEVOLUCAO, ServicoAdministracao.chaveExemplar(codigoPatrimonial),
-                "Devolução do exemplar " + codigoPatrimonial + " por " + emprestimo.getMatricula() + complemento);
+        historico.registrar(TipoOperacao.DEVOLUCAO, ServicoAdministracao.chaveExemplar(exemplar.getCodigoPatrimonial()),
+            "Devolução do exemplar " + exemplar.getCodigoPatrimonial() + " por "
+                + emprestimo.getMatricula() + complemento);
         return multa;
     }
 
     /**
-     * Quita (simula o pagamento de) a multa pendente de um usuário.
+     * Quita (simula o pagamento da multa pendente de um usuário.
      *
      * @param matricula usuário que paga
      * @throws RegraNegocioException se não houver multa pendente
@@ -343,8 +341,9 @@ public class ServicoEmprestimo {
     }
 
     private Optional<Emprestimo> emprestimoAtivo(String codigoPatrimonial) {
-        String codigo = Exemplar.normalizarCodigo(codigoPatrimonial);
-        return movimentacoes.buscar(e -> e.estaAtivo() && e.getPatrimonio().equals(codigo));
+        String chave = Exemplar.chaveCodigo(codigoPatrimonial);
+        return movimentacoes.buscar(e -> e.estaAtivo()
+                && Exemplar.chaveCodigo(e.getPatrimonio()).equals(chave));
     }
 
     private Emprestimo abrirEmprestimo(Usuario usuario, Exemplar exemplar) {

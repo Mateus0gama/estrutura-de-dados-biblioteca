@@ -121,7 +121,7 @@ Carregados automaticamente na inicialização (todos fictícios):
   - Limite de **3** empréstimos simultâneos
   - Multa de **R$ 1,50** por dia de atraso
   - Prazo de empréstimo de **14 dias**
-  - Renovação de **7 dias** (permitida uma vez)
+  - Renovação de **7 dias** (permitida até duas vezes por empréstimo)
   - Prazo para retirar reserva de **2 dias**
 
 ---

@@ -103,6 +103,10 @@ public class TestesCatalogo {
         verificar("PAT-0005 é a única cópia de Clean Code Fictício",
                 s.consultarDisponibilidade("978-0003").total() == 1
                         && s.obterExemplar("PAT-0005").getTitulo().getIsbn().equals("978-0003"));
+        verificar("Busca patrimonial aceita código sem traço e sem diferenciar maiúsculas",
+            s.obterExemplar("pat0003").getCodigoPatrimonial().equals("PAT-0003"));
+        verificar("Busca patrimonial aceita traço Unicode equivalente",
+            s.obterExemplar("PAT–0003").getCodigoPatrimonial().equals("PAT-0003"));
         recusar("ISBN duplicado", () -> s.cadastrarTitulo("978-0001", dados("Outro", 2020)));
         recusar("ISBN duplicado sem o hífen", () -> s.cadastrarTitulo("9780001", dados("Outro", 2020)));
         recusar("ISBN vazio", () -> s.cadastrarTitulo(" - ", dados("Outro", 2020)));
