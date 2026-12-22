@@ -87,7 +87,8 @@ public class Titulo {
      * @return o exemplar, ou vazio se não pertencer a este título
      */
     public Optional<Exemplar> buscarExemplar(String codigo) {
-        return exemplares.buscar(e -> e.getCodigoPatrimonial().equals(codigo));
+        String chave = Exemplar.chaveCodigo(codigo);
+        return exemplares.buscar(e -> Exemplar.chaveCodigo(e.getCodigoPatrimonial()).equals(chave));
     }
 
     /**

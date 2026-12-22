@@ -4,7 +4,7 @@ Projeto do **Grupo 2** da disciplina **Algoritmos e Estruturas de Dados I** (Bac
 
 Aplicação de console em Java com dados fictícios mantidos em memória que modela o ciclo de vida dos exemplares e das solicitações dos usuários. As três estruturas exigidas — **lista duplamente encadeada**, **fila** e **pilha** — foram implementadas do zero pelo grupo e aplicadas nas regras reais do sistema.
 
-- **Explicação completa das estruturas, decisões de projeto e complexidade:** [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md)
+- **Explicação completa das estruturas, decisões de projeto e complexidade:** [Explicação do projeto](explicação%20do%20projeto.md)
 - **Documentação do código (JavaDoc):** [docs/javadoc/index.html](docs/javadoc/index.html)
 
 ---
@@ -33,7 +33,13 @@ mkdir -p out
 javac -encoding UTF-8 -d out $(find src test -name "*.java")
 ```
 
-**Windows (PowerShell ou Prompt de Comando):**
+**Windows (PowerShell)**
+
+```powershell
+javac --release 17 -encoding UTF-8 -d out (Get-ChildItem src,test -Recurse -Filter *.java).FullName
+```
+
+**Windows (Prompt de Comando)**
 
 ```cmd
 mkdir out
@@ -66,19 +72,31 @@ Ao iniciar, o sistema carrega automaticamente os dados de demonstração e exibe
 
 ## Testes de validação
 
-O arquivo `test/biblioteca/testes/CenariosValidacao.java` executa os **15 cenários de teste**, incluindo os sete obrigatórios da seção 7 do enunciado:
+Após compilar, execute os testes de relatórios com `java -ea -cp out biblioteca.testes.TestesRelatorios`. A classe usa os cadastros de demonstração e realiza empréstimos, devoluções, quitações e retiradas de reservas com o relógio controlado.
 
-```bash
-java -cp out biblioteca.testes.CenariosValidacao
+Para executar todas as suítes no PowerShell, use o comando abaixo.
+
+```powershell
+Get-ChildItem test/biblioteca/testes/Testes*.java | ForEach-Object {
+    java -ea -cp out "biblioteca.testes.$($_.BaseName)"
+    if ($LASTEXITCODE -ne 0) { throw "Falha em $($_.BaseName)" }
+}
 ```
 
-A saída esperada é uma linha `[OK]` para cada cenário e, ao final:
+## Relatórios, indicadores e filtros (RF23 a RF27)
 
-```text
-Resultado: 15 aprovado(s), 0 reprovado(s).
-```
+A opção **7** abre o `MenuRelatorios`. Os rankings leem a lista duplamente encadeada de movimentações do `ServicoEmprestimo`. Cada retirada conta uma vez, inclusive após a devolução. Renovar apenas altera o prazo. Informe as datas em `dd/mm/aaaa` e um limite positivo. As duas datas entram na contagem. Empates seguem a ordem alfabética da descrição.
 
-> O programa encerra com código de saída `1` caso algum cenário falhe.
+| Opção | Consulta | Tempo médio |
+|---|---|---|
+| 7 → 1 (RF23) | Agrupa os empréstimos por ISBN, reunindo exemplares do mesmo título. | O(M + T + K log K) |
+| 7 → 2 (RF24) | Lista empréstimos ativos com prazo vencido no relógio do sistema e usuários com saldo pendente. A devolução em atraso lança a multa e a quitação retira o usuário da lista de devedores. | O(M + U) |
+| 7 → 3 (RF25) | Agrupa retiradas por matrícula e mostra nome, matrícula e quantidade. | O(M + K log K) |
+| 7 → 4 (RF26) | Conta títulos e exemplares por situação. O total do acervo exclui baixados e o total de registros os inclui. | O(T + E) |
+| 7 → 5 e 6 (RF27) | Pesquisa títulos por categoria ou autor. | O(T) |
+| 7 → 7 e 8 (RF27) | Seleciona títulos com ou sem exemplar disponível ou lista exemplares de uma situação específica. | O(T + E) |
+
+M representa as movimentações históricas, T os registros de títulos percorridos, E os exemplares, U os usuários e K os grupos distintos no período. As estimativas consideram campos de tamanho limitado e acesso médio O(1) aos mapas. Os rankings ordenam todos os grupos antes de aplicar o limite. Os filtros retornam a lista duplamente encadeada do projeto.
 
 ---
 
@@ -103,7 +121,7 @@ Carregados automaticamente na inicialização (todos fictícios):
   - Limite de **3** empréstimos simultâneos
   - Multa de **R$ 1,50** por dia de atraso
   - Prazo de empréstimo de **14 dias**
-  - Renovação de **7 dias** (permitida uma vez)
+  - Renovação de **7 dias** (permitida até duas vezes por empréstimo)
   - Prazo para retirar reserva de **2 dias**
 
 ---
@@ -122,7 +140,7 @@ Siga a sequência abaixo para apresentar as principais funcionalidades do sistem
 8. **Bloqueio por multa:** tente realizar um empréstimo com `2024003` (`3 → 1`, `PAT-0001`). A operação é recusada devido à multa pendente.
 9. **Desfazer (pilha LIFO):** crie uma operação reversível em `1 → 8 → PAT-0007`, opção `2` (danificado). Depois, `8 → 1` exibe o histórico em ordem LIFO, e `8 → 2` desfaz a última operação reversível (fazendo `PAT-0007` voltar a ficar disponível).
 10. **Relatórios:** consulte `7 → 1` (títulos mais emprestados), `7 → 2` (atrasos e multas) e `7 → 4` (indicadores).
-11. **Testes automatizados:** execute `CenariosValidacao` (comando na seção de testes) e confira a saída.
+11. **Testes automatizados:** execute `TestesRelatorios` (comando na seção de testes) e confira a saída.
 
 ---
 
@@ -131,7 +149,7 @@ Siga a sequência abaixo para apresentar as principais funcionalidades do sistem
 | Requisito                                               | Onde o usuário acessa           | Classe principal                  |
 | :------------------------------------------------------ | :------------------------------ | :-------------------------------- |
 | **RF01 a RF04** (cadastros e edição)                    | Catálogo `1–3`; Usuários `1–2`  | `Biblioteca`                      |
-| **RF05, RF06, RF27** (pesquisa, navegação, filtros)     | Catálogo `4, 5, 7`              | `Biblioteca`                      |
+| **RF05, RF06** (pesquisa, navegação, filtros)     | Catálogo `4, 5, 7`              | `Biblioteca`                      |
 | **RF07** (disponibilidade)                              | Catálogo `6`                    | `Biblioteca.disponibilidade`      |
 | **RF08, RF09** (empréstimo e bloqueios)                 | Empréstimos `1`                 | `Biblioteca.emprestar`            |
 | **RF10, RF11** (devolução e multa simulada)             | Devoluções `1`                  | `Biblioteca.devolver`             |
@@ -140,10 +158,11 @@ Siga a sequência abaixo para apresentar as principais funcionalidades do sistem
 | **RF18** (empréstimos ativos, atrasados e histórico)    | Empréstimos `4`                 | `Biblioteca.emprestimosDoUsuario` |
 | **RF19, RF20** (perdido, danificado, manutenção, baixa) | Catálogo `8–10`                 | `Biblioteca`                      |
 | **RF21, RF22** (histórico e desfazer)                   | Administração `1–2`             | `Pilha`, `Biblioteca`             |
-| **RF23 a RF26** (relatórios e indicadores)              | Relatórios `1–4`                | `Relatorios`                      |
+| **RF23 a RF26** (relatórios e indicadores)              | Relatórios `1–4`                | `ServicoRelatorios`, `ServicoIndicador` |
+| **RF27** (filtros) | Relatórios `5–8` | `ServicoFiltro` |
 | **RF28** (menus)                                        | Menu principal e submenus       | `MenuConsole`                     |
 
-- **Operações reversíveis (RF22):** cadastro de título, edição de dados bibliográficos, cadastro de exemplar, registro de exemplar como perdido, danificado ou em manutenção, e cancelamento de reserva ainda na fila. Os limites de cada operação estão detalhados em [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md) (seção 5.7).
+- **Operações reversíveis (RF22):** cadastro de título, edição de dados bibliográficos, cadastro de exemplar, registro de exemplar como perdido, danificado ou em manutenção, e cancelamento de reserva ainda na fila. Os limites de cada operação estão detalhados em [Explicação do projeto](explicação%20do%20projeto.md) (seção 5.7).
 
 ---
 
@@ -167,7 +186,7 @@ docs/                            # Explicação do projeto e JavaDoc
 
 ## Limitações conhecidas
 
-A lista completa e suas justificativas estão em [docs/EXPLICACAO_DO_PROJETO.md](docs/EXPLICACAO_DO_PROJETO.md) (seção 8). As principais são:
+A lista completa e suas justificativas estão em [Explicação do projeto](explicação%20do%20projeto.md) (seção 8). As principais são:
 
 - Os dados são mantidos apenas em memória e são perdidos ao encerrar o programa.
 - Empréstimos e devoluções não podem ser desfeitos, evitando inconsistências em multas e filas de reserva.

@@ -111,7 +111,14 @@ public class Exemplar {
      * @throws RegraNegocioException se o código estiver vazio
      */
     public static String normalizarCodigo(String codigo) {
-        return Validacao.textoObrigatorio(codigo, "Código patrimonial").toUpperCase(Locale.ROOT);
+        return Validacao.textoObrigatorio(codigo, "Código patrimonial")
+                .toUpperCase(Locale.ROOT)
+                .replaceAll("\\p{Pd}", "-");
+    }
+
+    /** Chave de comparação que ignora espaços e traços digitados no patrimônio. */
+    public static String chaveCodigo(String codigo) {
+        return normalizarCodigo(codigo).replaceAll("[\\s-]", "");
     }
 
     /**
