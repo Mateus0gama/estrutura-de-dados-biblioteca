@@ -135,18 +135,24 @@ public class TestesEmprestimo {
         s.emprestimos().emprestar("2024001", "PAT-01");
         Reserva primeira = s.reservas().reservar("2024002", ISBN);
         s.emprestimos().devolver("PAT-01");
-        // A segunda reserva é feita um dia depois, para que o prazo dela ainda esteja válido
-        // quando a primeira expirar (a fila pendente também expira pela regra de 2 dias).
         s.relogio().avancarDias(1);
         s.reservas().reservar("2024003", ISBN);
 
         s.relogio().definirHoje(HOJE.plusDays(3));
         s.reservas().expirarTodasReservasVencidas();
 
-        verificar("Reserva não retirada no prazo expira",
+        verificar("Reserva ATENDIDA expira depois dos dois dias de retirada",
                 primeira.getSituacao() == Reserva.Situacao.EXPIRADA);
         verificar("Exemplar vai para o próximo da fila",
-                s.catalogo().obterExemplar("PAT-01").getSituacao() == Exemplar.Situacao.RESERVADO);
+                s.catalogo().obterExemplar("PAT-01").getSituacao() == Exemplar.Situacao.RESERVADO
+                        && s.reservas().consultarReservasPorUsuario("2024003").get(0).getSituacao()
+                                == Reserva.Situacao.ATENDIDA);
+        verificar("Reserva que aguardou na fila recebe dois dias novos ao ser atendida",
+                s.reservas().consultarReservasPorUsuario("2024003").get(0).getDataLimite()
+                        .equals(HOJE.plusDays(5)));
+
+        s.relogio().definirHoje(HOJE.plusDays(5));
+        s.reservas().expirarTodasReservasVencidas();
         verificar("O terceiro consegue retirar",
                 s.emprestimos().retirarReserva("2024003", ISBN).getMatricula().equals("2024003"));
     }

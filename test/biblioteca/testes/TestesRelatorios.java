@@ -64,14 +64,14 @@ public class TestesRelatorios {
         emprestimos.devolver("PAT-0003");
 
         verificar(relatorios.titulosMaisEmprestados(inicio, fim, 1).equals(
-                List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 2))),
+                        List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 2))),
                 "RF23 deve agrupar exemplares por ISBN e respeitar o limite.");
         var empate = relatorios.titulosMaisEmprestados(fim, fim, 5);
         verificar(empate.size() == 2 && empate.get(0).descricao().equals("Dom Casmurro")
                 && empate.get(0).quantidade() == 1, "Período de um dia ou desempate incorreto.");
         var ranking = relatorios.usuariosComMaisEmprestimos(inicio, fim, 5);
         verificar(ranking.size() == 2 && ranking.get(0).descricao().equals("Maria (2024001)")
-                && ranking.get(0).quantidade() == 2 && ranking.get(1).quantidade() == 1,
+                        && ranking.get(0).quantidade() == 2 && ranking.get(1).quantidade() == 1,
                 "RF25 deve incluir as devoluções no histórico.");
         try {
             relatorios.usuariosComMaisEmprestimos(fim, inicio, 1);
@@ -88,32 +88,48 @@ public class TestesRelatorios {
         var multa = emprestimos.devolver("PAT-0002");
         var devedores = relatorios.usuariosComMultaPendente();
         verificar(relatorios.emprestimosAtrasados().isEmpty() && devedores.size() == 1
-                && devedores.get(0).getMatricula().equals("2024002")
-                && devedores.get(0).getMultaPendente().compareTo(multa) == 0,
+                        && devedores.get(0).getMatricula().equals("2024002")
+                        && devedores.get(0).getMultaPendente().compareTo(multa) == 0,
                 "RF24 deve mostrar o saldo lançado na devolução.");
         emprestimos.quitarMulta("2024002");
         verificar(relatorios.usuariosComMultaPendente().isEmpty(), "Multa quitada ainda pendente.");
 
-        reservas.reservar("2024001", "978-0001");
-        reservas.reservar("2024002", "978-0001");
-        verificar(new ServicoFiltro(catalogo).porDisponibilidade(false).tamanho() == 1,
-                "RF27 deve refletir as reservas.");
-        relogio.avancarDias(1);
+        // RF13 estrito: só é possível entrar na fila de reservas quando não há exemplar disponível.
+        emprestimos.emprestar("2024001", "PAT-0001");
+        emprestimos.emprestar("2024002", "PAT-0002");
         reservas.reservar("2024003", "978-0001");
         reservas.reservar("2024004", "978-0001");
-        relogio.avancarDias(2);
+        verificar(new ServicoFiltro(catalogo).porDisponibilidade(false).tamanho() == 1,
+                "RF27 deve refletir as reservas.");
+
+        // Devoluções liberam os exemplares e atendem a fila FIFO (2024003 e 2024004 viram ATENDIDA).
+        emprestimos.devolver("PAT-0001");
+        emprestimos.devolver("PAT-0002");
+        relogio.avancarDias(3);
         verificar(reservas.expirarTodasReservasVencidas() == 2, "Expiração simultânea incorreta.");
+        verificar(reservas.consultarReservasPorUsuario("2024003").get(0).getSituacao()
+                == Reserva.Situacao.EXPIRADA, "Reserva expirada ausente do histórico.");
+
+        // Re-ocupa os exemplares para permitir nova fila e validar retirada/atendimento após expiração.
+        var inicioPos = relogio.hoje();
+        emprestimos.emprestar("2024001", "PAT-0001");
+        emprestimos.emprestar("2024002", "PAT-0002");
+        reservas.reservar("2024003", "978-0001");
+        reservas.reservar("2024004", "978-0001");
+        emprestimos.devolver("PAT-0001");
+        emprestimos.devolver("PAT-0002");
+
         var retirada = emprestimos.retirarReserva("2024003", "978-0001");
         verificar(retirada.getPatrimonio().equals("PAT-0001")
                 && reservas.obterAtendidaPara("2024004", "978-0001").orElseThrow()
-                        .getCodigoExemplar().equals("PAT-0002"), "Ordem FIFO após expiração.");
-        verificar(reservas.consultarReservasPorUsuario("2024001").get(0).getSituacao()
-                == Reserva.Situacao.EXPIRADA, "Reserva expirada ausente do histórico.");
-        verificar(reservas.consultarReservasPorUsuario("2024003").get(0).getSituacao()
-                == Reserva.Situacao.RETIRADA, "Retirada ausente do histórico.");
-        verificar(relatorios.titulosMaisEmprestados(relogio.hoje(), relogio.hoje(), 5)
-                .equals(List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 1))),
-                "RF23 deve contar apenas a retirada efetivada.");
+                .getCodigoExemplar().equals("PAT-0002"), "Ordem FIFO após expiração.");
+        verificar(reservas.consultarReservasPorUsuario("2024003").stream()
+                        .anyMatch(r -> r.getSituacao() == Reserva.Situacao.RETIRADA),
+                "Retirada ausente do histórico.");
+
+        verificar(relatorios.titulosMaisEmprestados(inicioPos, relogio.hoje(), 5)
+                        .equals(List.of(new ServicoRelatorios.ItemRanking("Dom Casmurro", 3))),
+                "RF23 deve contar os empréstimos/retiradas efetivadas no período.");
         var dados = relatorios.indicadoresAcervo().exemplaresPorSituacao();
         verificar(dados.get(Exemplar.Situacao.EMPRESTADO) == 1
                 && dados.get(Exemplar.Situacao.RESERVADO) == 1
